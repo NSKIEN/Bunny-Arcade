@@ -18,20 +18,30 @@ class NetworkManager {
     this.role = 'solo'; // 'solo' | 'host' | 'guest'
     this.status = 'solo'; // 'solo' | 'waiting' | 'connecting' | 'connected'
     this.roomCode = '';
-    this.playerName = localStorage.getItem('ngoc_player_name') || 'Chị Đài';
-    this.peerName = 'Người Ấy';
+    const saved = localStorage.getItem('ngoc_player_persona');
+    this.playerName = saved === 'Anh' ? 'Anh' : 'Em';
+    this.peerName = this.playerName === 'Anh' ? 'Em' : 'Anh';
     this.listeners = new Set();
     this.stateListeners = new Set();
   }
 
   setPlayerName(name) {
-    const clean = (name || '').trim().slice(0, 14) || 'Chị Đài';
+    const clean = name === 'Anh' ? 'Anh' : 'Em';
     this.playerName = clean;
-    localStorage.setItem('ngoc_player_name', clean);
+    this.peerName = clean === 'Anh' ? 'Em' : 'Anh';
+    localStorage.setItem('ngoc_player_persona', clean);
     if (this.isConnected()) {
-      this.send('sys:hello', { name: this.playerName });
+      this.send('sys:hello', { name: this.playerName, role: this.role });
     }
     this._emitState();
+  }
+
+  getMyBadge() {
+    return this.playerName === 'Anh' ? '🧣 Anh' : '🎀 Em';
+  }
+
+  getPeerBadge() {
+    return this.peerName === 'Anh' ? '🧣 Anh' : '🎀 Em';
   }
 
   isConnected() {
@@ -185,7 +195,7 @@ class NetworkManager {
 
     conn.on('open', () => {
       this.status = 'connected';
-      this.send('sys:hello', { name: this.playerName });
+      this.send('sys:hello', { name: this.playerName, role: this.role });
       this._emitState();
       if (onOpenCb) onOpenCb();
     });
@@ -193,7 +203,16 @@ class NetworkManager {
     conn.on('data', (data) => {
       if (!data || typeof data !== 'object') return;
       if (data.type === 'sys:hello') {
-        this.peerName = data.payload?.name || 'Người Ấy';
+        const remoteName = data.payload?.name === 'Anh' ? 'Anh' : 'Em';
+        if (this.role === 'guest') {
+          // Guest automatically takes the complementary persona of Host (Host=Anh -> Guest=Em, Host=Em -> Guest=Anh)!
+          this.peerName = remoteName;
+          this.playerName = remoteName === 'Anh' ? 'Em' : 'Anh';
+          localStorage.setItem('ngoc_player_persona', this.playerName);
+        } else {
+          // Host keeps its chosen persona and ensures Guest is complementary
+          this.peerName = this.playerName === 'Anh' ? 'Em' : 'Anh';
+        }
         this._emitState();
       }
       this._emitMsg(data);
@@ -241,7 +260,7 @@ class NetworkManager {
     this.role = 'solo';
     this.status = 'solo';
     this.roomCode = '';
-    this.peerName = 'Người Ấy';
+    this.peerName = this.playerName === 'Anh' ? 'Em' : 'Anh';
     if (emit) this._emitState();
   }
 }

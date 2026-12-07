@@ -331,9 +331,10 @@ export function createPikachuNgocGame(container, ctx) {
     hudLeft.textContent = `🧩 Còn: ${state.pairsLeft} cặp`;
     hudVs.classList.toggle('hidden', mode !== 'versus');
     if (mode === 'versus') {
-      const myScore = net.role === 'guest' ? state.p2Pairs : state.p1Pairs;
-      const peerScore = net.role === 'guest' ? state.p1Pairs : state.p2Pairs;
-      hudVs.textContent = `🎀 ${myScore} - ${peerScore} 🧣`;
+      const hostIsAnh = (net.role === 'guest') ? (net.peerName === 'Anh') : (net.playerName === 'Anh');
+      const emPairs = hostIsAnh ? state.p2Pairs : state.p1Pairs;
+      const anhPairs = hostIsAnh ? state.p1Pairs : state.p2Pairs;
+      hudVs.textContent = `🎀 Em ${emPairs} - ${anhPairs} Anh 🧣`;
     }
   }
 
@@ -585,11 +586,11 @@ export function createPikachuNgocGame(container, ctx) {
         else if (state.p2Pairs > state.p1Pairs) awardSessionPoint('p2');
         else awardSessionPoint('both');
       }
-      ovTitle.textContent = tie ? '🤝 Hòa Nhau Quá Đỉnh!' : (iWon ? '🏆 Bạn Mắt Thần Chiến Thắng!' : '🐰 Người Ấy Nối Nhanh Quá!');
+      ovTitle.textContent = tie ? '🤝 Hòa Nhau Quá Đỉnh!' : (iWon ? `🏆 ${net.getMyBadge()} Chiến Thắng!` : `🐰 ${net.getPeerBadge()} Nối Nhanh Quá!`);
       ovDesc.textContent = 'Cả hai đều thuộc lòng từng biểu cảm của bé Ngọc luôn rồi!';
       ovStats.innerHTML = `
-        <div class="stat-box"><span>Bạn nối được</span><strong>${myScore} cặp</strong></div>
-        <div class="stat-box"><span>Người ấy</span><strong>${peerScore} cặp</strong></div>
+        <div class="stat-box"><span>${net.getMyBadge()}</span><strong>${myScore} cặp</strong></div>
+        <div class="stat-box"><span>${net.getPeerBadge()}</span><strong>${peerScore} cặp</strong></div>
         <div class="stat-box"><span>Thời gian</span><strong>${formatTime(sec)}</strong></div>
       `;
     } else {

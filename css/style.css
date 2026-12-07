@@ -890,23 +890,45 @@ button {
   line-height: 1.45;
 }
 
-.lobby-name-row {
+.lobby-role-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   font-weight: 800;
 }
 
-.lobby-name-row input {
+.role-toggle-group {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+}
+
+.role-pill {
   flex: 1;
   padding: 9px 12px;
-  border-radius: 12px;
-  border: 2px solid #f2d5df;
-  font-size: 0.92rem;
-  font-weight: 700;
+  border-radius: 14px;
+  background: #fff7fa;
+  border: 2px solid #f0d5df;
   color: var(--ink);
-  background: #fff9fb;
+  font-weight: 900;
+  font-size: 0.92rem;
+  transition: all 0.14s ease;
+}
+
+.role-pill.active[data-persona="Em"] {
+  background: var(--pink-soft);
+  border-color: var(--pink);
+  color: var(--pink-dark);
+  box-shadow: 0 3px 10px rgba(255, 122, 162, 0.25);
+}
+
+.role-pill.active[data-persona="Anh"] {
+  background: #e3f2ff;
+  border-color: var(--sky-dark);
+  color: var(--sky-dark);
+  box-shadow: 0 3px 10px rgba(72, 156, 227, 0.25);
 }
 
 .lobby-actions-grid {

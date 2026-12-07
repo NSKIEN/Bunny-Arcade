@@ -1,11 +1,11 @@
 import { photos } from './photos.js?v=4';
 import { sound } from './sound.js';
-import { net } from './network.js';
-import { emotes } from './emotes.js';
+import { net } from './network.js?v=6';
+import { emotes } from './emotes.js?v=6';
 
-import { createMischiefGame } from './games/mischief.js?v=5';
-import { createBathEscapeGame } from './games/bathEscape.js?v=5';
-import { createPikachuNgocGame } from './games/pikachuNgoc.js?v=5';
+import { createMischiefGame } from './games/mischief.js?v=6';
+import { createBathEscapeGame } from './games/bathEscape.js?v=6';
+import { createPikachuNgocGame } from './games/pikachuNgoc.js?v=6';
 
 // Full 9-game roadmap catalog (Phase 1 = 3 playable games, Phases 2-3 previewed cleanly)
 const GAME_CATALOG = [
@@ -183,21 +183,30 @@ class AppController {
       });
     });
 
-    // Lobby controls
-    const nameInput = document.getElementById('input-player-name');
-    nameInput.value = net.playerName;
-    nameInput.addEventListener('change', () => net.setPlayerName(nameInput.value));
+    // Lobby role toggle (🎀 Em / 🧣 Anh)
+    const updateRoleButtons = () => {
+      document.querySelectorAll('#role-toggle-group .role-pill').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.persona === net.playerName);
+      });
+    };
+    updateRoleButtons();
+    document.querySelectorAll('#role-toggle-group .role-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sound.pop();
+        net.setPlayerName(btn.dataset.persona);
+        updateRoleButtons();
+      });
+    });
 
     document.getElementById('btn-create-room').addEventListener('click', async () => {
       sound.pop();
-      net.setPlayerName(nameInput.value);
       const btn = document.getElementById('btn-create-room');
       btn.disabled = true;
       btn.textContent = '⏳ Đang tạo phòng...';
       try {
         const code = await net.createRoom();
         this.renderQR(code);
-        this.showToast(`Đã tạo phòng ${code}! Quét QR hoặc gửi mã cho người ấy nhé.`);
+        this.showToast(`Đã tạo phòng ${code} (${net.getMyBadge()})! Quét QR hoặc gửi mã nhé.`);
       } catch (err) {
         this.showToast(err.message);
       } finally {
@@ -208,7 +217,6 @@ class AppController {
 
     const joinAction = async () => {
       sound.pop();
-      net.setPlayerName(nameInput.value);
       const codeEl = document.getElementById('input-room-code');
       const btn = document.getElementById('btn-join-room');
       btn.disabled = true;
@@ -450,10 +458,14 @@ class AppController {
     } else {
       bar.classList.add('hidden');
     }
-    const localScore = net.role === 'guest' ? this.sessionScores.p2 : this.sessionScores.p1;
-    const remoteScore = net.role === 'guest' ? this.sessionScores.p1 : this.sessionScores.p2;
-    document.getElementById('score-p1').textContent = String(localScore);
-    document.getElementById('score-p2').textContent = String(remoteScore);
+    // Always display 🎀 Em on left and 🧣 Anh on right consistently on BOTH devices!
+    const hostIsAnh = (net.role === 'guest') ? (net.peerName === 'Anh') : (net.playerName === 'Anh');
+    const emScore = hostIsAnh ? this.sessionScores.p2 : this.sessionScores.p1;
+    const anhScore = hostIsAnh ? this.sessionScores.p1 : this.sessionScores.p2;
+    document.getElementById('session-label-1').textContent = '🎀 Em';
+    document.getElementById('session-label-2').textContent = '🧣 Anh';
+    document.getElementById('score-p1').textContent = String(emScore);
+    document.getElementById('score-p2').textContent = String(anhScore);
   }
 
   setupNetworkSync() {
@@ -476,18 +488,18 @@ class AppController {
       if (st.connected) {
         pillText.textContent = `2P • ${st.roomCode}`;
         banner.classList.add('connected');
-        bannerSub.textContent = `Đã ghép đôi với ${st.peerName} (Phòng ${st.roomCode}) 💕`;
+        bannerSub.textContent = `Đã ghép đôi: 🎀 Em & 🧣 Anh (Phòng ${st.roomCode}) 💕`;
         bannerBtn.textContent = 'Phòng';
         conn.classList.remove('hidden');
         document.getElementById('connected-room-code').textContent = st.roomCode;
-        document.getElementById('lobby-name-1').textContent = st.playerName;
-        document.getElementById('lobby-name-2').textContent = st.peerName;
+        document.getElementById('lobby-name-1').textContent = net.getMyBadge() + ' (Máy này)';
+        document.getElementById('lobby-name-2').textContent = net.getPeerBadge();
         document.getElementById('lobby-av-1').src = photos.getRandom('thumb').src;
         document.getElementById('lobby-av-2').src = photos.getRandom('thumb').src;
       } else if (st.status === 'waiting') {
         pillText.textContent = `Chờ • ${st.roomCode}`;
         banner.classList.remove('connected');
-        bannerSub.textContent = `Đang chờ người ấy vào phòng ${st.roomCode}...`;
+        bannerSub.textContent = `Đang chờ ${net.getPeerBadge()} vào phòng ${st.roomCode}...`;
         bannerBtn.textContent = 'Xem mã';
         host.classList.remove('hidden');
         document.getElementById('display-room-code').textContent = st.roomCode;
@@ -498,6 +510,10 @@ class AppController {
         bannerBtn.textContent = 'Kết nối';
         disc.classList.remove('hidden');
       }
+
+      document.querySelectorAll('#role-toggle-group .role-pill').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.persona === st.playerName);
+      });
 
       this.updateSessionBar();
     });

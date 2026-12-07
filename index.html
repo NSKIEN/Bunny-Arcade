@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=5" />
-  <link rel="stylesheet" href="css/games.css?v=5" />
+  <link rel="stylesheet" href="css/style.css?v=6" />
+  <link rel="stylesheet" href="css/games.css?v=6" />
   <!-- PeerJS for serverless 2-device WebRTC play (Internet & LAN) -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <!-- QRCode.js for easy phone scan-to-join -->
@@ -80,13 +80,13 @@
         <!-- Session Mini Scoreboard (shown when points > 0 or 2P connected) -->
         <div class="session-bar hidden" id="session-bar">
           <div class="session-player p1">
-            <span class="p-tag">🎀 Bạn</span>
+            <span class="p-tag" id="session-label-1">🎀 Em</span>
             <strong id="score-p1">0</strong>
           </div>
           <div class="session-mid">🏆 Phiên hôm nay</div>
           <div class="session-player p2">
             <strong id="score-p2">0</strong>
-            <span class="p-tag">🧣 Người ấy</span>
+            <span class="p-tag" id="session-label-2">🧣 Anh</span>
           </div>
         </div>
 
@@ -145,9 +145,12 @@
               Kết nối 1 lần duy nhất ở Sảnh — sau đó chọn game nào cả 2 máy tự động vào cùng nhau!
             </p>
 
-            <div class="lobby-name-row">
-              <label for="input-player-name">Tên của bạn:</label>
-              <input id="input-player-name" type="text" maxlength="14" placeholder="VD: Anh / Em" />
+            <div class="lobby-role-row">
+              <span>Bạn là:</span>
+              <div class="role-toggle-group" id="role-toggle-group">
+                <button type="button" class="role-pill active" data-persona="Em">🎀 Em</button>
+                <button type="button" class="role-pill" data-persona="Anh">🧣 Anh</button>
+              </div>
             </div>
 
             <div class="lobby-actions-grid">
@@ -195,13 +198,13 @@
             <div class="connected-card">
               <div class="connected-avatars">
                 <div class="avatar-chip p1">
-                  <img id="lobby-av-1" alt="P1" />
-                  <span id="lobby-name-1">Bạn</span>
+                  <img id="lobby-av-1" alt="Em" />
+                  <span id="lobby-name-1">🎀 Em</span>
                 </div>
                 <div class="heart-bridge">💕</div>
                 <div class="avatar-chip p2">
-                  <img id="lobby-av-2" alt="P2" />
-                  <span id="lobby-name-2">Người ấy</span>
+                  <img id="lobby-av-2" alt="Anh" />
+                  <span id="lobby-name-2">🧣 Anh</span>
                 </div>
               </div>
               <div class="connected-code">Phòng: <strong id="connected-room-code">----</strong></div>
@@ -237,6 +240,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=5"></script>
+  <script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>

@@ -757,14 +757,14 @@ export function createMischiefGame(container, ctx) {
     hudLives.textContent = '❤️'.repeat(state.lives) + '🤍'.repeat(Math.max(0, state.maxLives - state.lives));
 
     missionTitleEl.textContent = mode === 'coop'
-      ? `🎀 ${myMission.icon} ${myMission.name}`
+      ? `${net.getMyBadge()}: ${myMission.icon} ${myMission.name}`
       : `${myMission.icon} ${myMission.name}`;
     progressPctEl.textContent = `${Math.round(myProg)}%`;
     progressFillEl.style.width = `${myProg}%`;
 
     partnerRowEl.classList.toggle('hidden', mode !== 'coop');
     if (mode === 'coop') {
-      missionTitle2El.textContent = `🧣 ${partnerMission.icon} ${partnerMission.name}`;
+      missionTitle2El.textContent = `${net.getPeerBadge()}: ${partnerMission.icon} ${partnerMission.name}`;
       progressPct2El.textContent = `${Math.round(partnerProg)}%`;
       progressFill2El.style.width = `${partnerProg}%`;
     }
