@@ -203,6 +203,15 @@ export function createMischiefGame(container, ctx) {
             <div class="progress-track">
               <div class="progress-fill" id="ms-progress-fill"></div>
             </div>
+            <div class="mission-partner-row hidden" id="ms-partner-row">
+              <div class="mission-header partner">
+                <span id="ms-mission-title-2">💦 Tè bậy lên thảm</span>
+                <span id="ms-progress-pct-2">0%</span>
+              </div>
+              <div class="progress-track mini">
+                <div class="progress-fill p2" id="ms-progress-fill-2"></div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -254,6 +263,10 @@ export function createMischiefGame(container, ctx) {
   const missionTitleEl = container.querySelector('#ms-mission-title');
   const progressPctEl = container.querySelector('#ms-progress-pct');
   const progressFillEl = container.querySelector('#ms-progress-fill');
+  const partnerRowEl = container.querySelector('#ms-partner-row');
+  const missionTitle2El = container.querySelector('#ms-mission-title-2');
+  const progressPct2El = container.querySelector('#ms-progress-pct-2');
+  const progressFill2El = container.querySelector('#ms-progress-fill-2');
   const hudMissions = container.querySelector('#ms-missions');
   const hudTimer = container.querySelector('#ms-timer');
   const hudLives = container.querySelector('#ms-lives');
@@ -363,16 +376,29 @@ export function createMischiefGame(container, ctx) {
     return baseMin + Math.random() * (baseMax - baseMin);
   }
 
+  function pickDistinctMission(excludeIdx1, excludeIdx2 = -1) {
+    const candidates = [];
+    for (let i = 0; i < MISSIONS.length; i++) {
+      if (i !== excludeIdx1 && i !== excludeIdx2) candidates.push(i);
+    }
+    if (candidates.length === 0) return (excludeIdx1 + 1) % MISSIONS.length;
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  }
+
   function createInitialState() {
+    const m1 = Math.floor(Math.random() * MISSIONS.length);
+    const m2 = pickDistinctMission(m1);
     return {
       mode,
       versusSwap,
       startedAction: false, // Timer & Chị Đài suspicion DO NOT run until Ngọc's first mischief tap!
-      missionIdx: Math.floor(Math.random() * MISSIONS.length),
+      missionIdx: m1,
+      missionIdx2: m2,
       progress: 0,
+      progress2: 0,
       completed: 0,
-      targetMissions: mode === 'versus' ? 3 : 999,
-      timeLeft: 45,
+      targetMissions: mode === 'versus' ? 10 : 999,
+      timeLeft: mode === 'versus' ? 90 : 45,
       lives: mode === 'coop' ? 5 : 3,
       maxLives: mode === 'coop' ? 5 : 3,
       watcher: 'away', // 'away' | 'warning' | 'watching'
@@ -422,14 +448,8 @@ export function createMischiefGame(container, ctx) {
         y: START_SPOT.y + (idx === 1 ? 10 : 0),
       };
     }
-    if (mode !== 'coop') {
-      return { x: mission.bunnyX, y: mission.bunnyY };
-    }
-    const offset = idx === 0 ? -32 : 32;
-    return {
-      x: Math.max(125, Math.min(SCENE_W - 76, mission.bunnyX + offset)),
-      y: mission.bunnyY + (idx === 0 ? 0 : 12),
-    };
+    // In 2P Co-op, each bunny goes to its OWN separate mission object!
+    return { x: mission.bunnyX, y: mission.bunnyY };
   }
 
   function startGame(fromRemote = false, remoteInit = null) {
@@ -469,7 +489,9 @@ export function createMischiefGame(container, ctx) {
     if (which === 1 && state.b1Stun > 0) return;
     if (which === 2 && state.b2Stun > 0) return;
 
-    const mission = MISSIONS[state.missionIdx];
+    const isP2Coop = mode === 'coop' && which === 2;
+    const mIdx = isP2Coop ? state.missionIdx2 : state.missionIdx;
+    const mission = MISSIONS[mIdx];
     const bPos = bunnyPos[which - 1];
 
     // First mischief tap activates the countdown timer and sends Ngọc hopping to the first target!
@@ -480,7 +502,11 @@ export function createMischiefGame(container, ctx) {
     if (state.watcher === 'watching') {
       sound.caught();
       state.lives = Math.max(0, state.lives - 1);
-      state.progress = Math.max(0, state.progress - 16);
+      if (isP2Coop) {
+        state.progress2 = Math.max(0, state.progress2 - 16);
+      } else {
+        state.progress = Math.max(0, state.progress - 16);
+      }
       if (which === 1) state.b1Stun = 2.2;
       else state.b2Stun = 2.2;
       // Keep Chị Đài facing inward scolding for the full stun duration!
@@ -501,37 +527,46 @@ export function createMischiefGame(container, ctx) {
 
     // Safe mischief tap! Generates noise -> builds Chị Đài's suspicion!
     sound.munch();
-    const gain = mode === 'coop' ? 5.2 : 6.8;
-    state.progress = Math.min(100, state.progress + gain);
+    const gain = 6.8;
+    if (isP2Coop) {
+      state.progress2 = Math.min(100, state.progress2 + gain);
+    } else {
+      state.progress = Math.min(100, state.progress + gain);
+    }
     state.tapsTotal++;
     if (which === 1) state.b1Active = 0.28;
     else state.b2Active = 0.28;
 
     // Noise/suspicion trigger (ONLY mischief causes Chị Đài to hear and check!)
     state.recentNoiseTimer = 1.4;
-    state.suspicion += 10 + Math.random() * 11;
+    state.suspicion += (mode === 'coop' ? 7 : 10) + Math.random() * 10;
 
     propShake = 0.18;
     spawnParticles(mission.propX, mission.propY, mission.color, 6);
     spawnPopup(mission.propX + (Math.random() - 0.5) * 28, mission.propY - 22, mission.fx, '#df6d22');
 
-    if (state.progress >= 100) {
+    const curProg = isP2Coop ? state.progress2 : state.progress;
+    if (curProg >= 100) {
       sound.rescue();
       state.completed++;
-      state.progress = 0;
+      if (isP2Coop) state.progress2 = 0;
+      else state.progress = 0;
 
       spawnParticles(mission.propX, mission.propY - 10, '#ff7aa2', 18, '🎉');
 
       if (mode !== 'versus') {
-        state.timeLeft = Math.min(60, state.timeLeft + 7);
-        showToast(`🎉 Phá xong "${mission.name}"! (+7 giây)`);
+        const bonusSec = mode === 'coop' ? 5 : 7;
+        state.timeLeft = Math.min(60, state.timeLeft + bonusSec);
+        showToast(`🎉 Phá xong "${mission.name}"! (+${bonusSec} giây)`);
       } else {
         showToast(`😈 Ngọc đã phá xong món ${state.completed}/${state.targetMissions}!`);
       }
 
-      let nextIdx = Math.floor(Math.random() * MISSIONS.length);
-      if (nextIdx === state.missionIdx) nextIdx = (nextIdx + 1) % MISSIONS.length;
-      state.missionIdx = nextIdx;
+      if (isP2Coop) {
+        state.missionIdx2 = pickDistinctMission(state.missionIdx2, state.missionIdx);
+      } else {
+        state.missionIdx = pickDistinctMission(state.missionIdx, mode === 'coop' ? state.missionIdx2 : -1);
+      }
 
       if (mode === 'versus' && state.completed >= state.targetMissions) {
         finishGame('bunny_wins');
@@ -602,7 +637,7 @@ export function createMischiefGame(container, ctx) {
 
       ovTitle.textContent = bunnyWon ? '😈 Thỏ Ngọc Quậy Thành Công!' : '👀 Chị Đài Bắt Quả Tang!';
       ovDesc.textContent = bunnyWon
-        ? 'Bé Ngọc đã phá tan nát 3 góc trong phòng mà vẫn giả ngơ trót lọt!'
+        ? 'Bé Ngọc đã phá tan nát 10 món đồ trong phòng mà vẫn giả ngơ trót lọt!'
         : (reason === 'caught_out'
           ? 'Ngọc bị chị Đài bắt tại trận hết mạng rồi, chuẩn bị nghe giảng đạo nha!'
           : 'Hết giờ! Chị Đài canh gác quá xuất sắc, phòng an toàn!');
@@ -705,19 +740,34 @@ export function createMischiefGame(container, ctx) {
 
   function renderHud() {
     if (!state) return;
-    const mission = MISSIONS[state.missionIdx];
+    const myRole = getMyRole();
+    const isGuestCoop = mode === 'coop' && myRole === 'bunny2';
+
+    const myMission = MISSIONS[isGuestCoop ? state.missionIdx2 : state.missionIdx];
+    const myProg = isGuestCoop ? state.progress2 : state.progress;
+    const partnerMission = MISSIONS[isGuestCoop ? state.missionIdx : state.missionIdx2];
+    const partnerProg = isGuestCoop ? state.progress : state.progress2;
 
     hudMissions.textContent = mode === 'versus'
       ? `⚡ Phá: ${state.completed}/${state.targetMissions}`
       : `⚡ Đã phá: ${state.completed}`;
     hudTimer.textContent = state.startedAction
       ? `⏱️ ${Math.ceil(state.timeLeft)}s`
-      : '⏱️ 45s (Chờ)';
+      : `⏱️ ${Math.ceil(state.timeLeft)}s (Chờ)`;
     hudLives.textContent = '❤️'.repeat(state.lives) + '🤍'.repeat(Math.max(0, state.maxLives - state.lives));
 
-    missionTitleEl.textContent = `${mission.icon} ${mission.name}`;
-    progressPctEl.textContent = `${Math.round(state.progress)}%`;
-    progressFillEl.style.width = `${state.progress}%`;
+    missionTitleEl.textContent = mode === 'coop'
+      ? `🎀 ${myMission.icon} ${myMission.name}`
+      : `${myMission.icon} ${myMission.name}`;
+    progressPctEl.textContent = `${Math.round(myProg)}%`;
+    progressFillEl.style.width = `${myProg}%`;
+
+    partnerRowEl.classList.toggle('hidden', mode !== 'coop');
+    if (mode === 'coop') {
+      missionTitle2El.textContent = `🧣 ${partnerMission.icon} ${partnerMission.name}`;
+      progressPct2El.textContent = `${Math.round(partnerProg)}%`;
+      progressFill2El.style.width = `${partnerProg}%`;
+    }
 
     const isWarningVis = state.watcher === 'warning' || state.feintFlash > 0;
     const isWatching = state.watcher === 'watching';
@@ -727,7 +777,6 @@ export function createMischiefGame(container, ctx) {
     topBarEl.classList.toggle('state-warning', isWarningVis && !isWatching);
     topBarEl.classList.toggle('state-watching', isWatching);
 
-    const myRole = getMyRole();
     if (myRole !== 'gf') {
       const myStun = myRole === 'bunny2' ? state.b2Stun : state.b1Stun;
       btnMash.disabled = myStun > 0;
@@ -1393,11 +1442,13 @@ export function createMischiefGame(container, ctx) {
     if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
     if (excuseBubble.timer > 0) excuseBubble.timer = Math.max(0, excuseBubble.timer - dt);
 
-    const mission = state ? MISSIONS[state.missionIdx] : MISSIONS[0];
+    const mission1 = state ? MISSIONS[state.missionIdx] : MISSIONS[0];
+    const mission2 = state ? MISSIONS[state.missionIdx2 ?? ((state.missionIdx + 1) % MISSIONS.length)] : MISSIONS[1];
 
-    // Smoothly hop bunnies toward active target spot (switching to `run` sprite while moving!)
+    // Smoothly hop bunnies toward their OWN separate mission spots!
     [0, 1].forEach((idx) => {
-      const tgt = getTargetBunnyPos(mission, idx);
+      const m = (mode === 'coop' && idx === 1) ? mission2 : mission1;
+      const tgt = getTargetBunnyPos(m, idx);
       const bp = bunnyPos[idx];
       const dx = tgt.x - bp.x;
       const dy = tgt.y - bp.y;
@@ -1438,17 +1489,20 @@ export function createMischiefGame(container, ctx) {
 
     drawRoomPhoto(isWatching, isWarning);
     drawChiDaiAtDoorway(isWatching, isWarning, isScolding, bunnyPos[0].x, bunnyPos[0].y);
-    drawHotspotFX(mission, state ? state.progress : 0);
+    drawHotspotFX(mission1, state ? state.progress : 0);
+    if (mode === 'coop' && state) {
+      drawHotspotFX(mission2, state.progress2 || 0);
+    }
 
     if (state) {
       if (mode === 'coop') {
-        drawBunnyCharacter(bunnyPos[0], mission, state.b1Active, state.b1Stun, false, isWatching);
-        drawBunnyCharacter(bunnyPos[1], mission, state.b2Active, state.b2Stun, true, isWatching);
+        drawBunnyCharacter(bunnyPos[0], mission1, state.b1Active, state.b1Stun, false, isWatching);
+        drawBunnyCharacter(bunnyPos[1], mission2, state.b2Active, state.b2Stun, true, isWatching);
       } else {
-        drawBunnyCharacter(bunnyPos[0], mission, state.b1Active, state.b1Stun, false, isWatching);
+        drawBunnyCharacter(bunnyPos[0], mission1, state.b1Active, state.b1Stun, false, isWatching);
       }
     } else {
-      drawBunnyCharacter(bunnyPos[0], mission, 0, 0, false, false);
+      drawBunnyCharacter(bunnyPos[0], mission1, 0, 0, false, false);
     }
 
     // Particles

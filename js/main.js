@@ -3,9 +3,9 @@ import { sound } from './sound.js';
 import { net } from './network.js';
 import { emotes } from './emotes.js';
 
-import { createMischiefGame } from './games/mischief.js?v=4';
-import { createBathEscapeGame } from './games/bathEscape.js?v=4';
-import { createPikachuNgocGame } from './games/pikachuNgoc.js?v=4';
+import { createMischiefGame } from './games/mischief.js?v=5';
+import { createBathEscapeGame } from './games/bathEscape.js?v=5';
+import { createPikachuNgocGame } from './games/pikachuNgoc.js?v=5';
 
 // Full 9-game roadmap catalog (Phase 1 = 3 playable games, Phases 2-3 previewed cleanly)
 const GAME_CATALOG = [
