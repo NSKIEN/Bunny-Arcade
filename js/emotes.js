@@ -1,4 +1,4 @@
-import { photos } from './photos.js';
+import { photos } from './photos.js?v=4';
 import { net } from './network.js';
 import { sound } from './sound.js';
 

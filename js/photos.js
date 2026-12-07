@@ -24,6 +24,9 @@ class PhotoLibrary {
     this.daiPhotos = [];
     this.loaded = false;
     this.imageCache = new Map();
+    this.readyQueue = [];   // Pre-decoded medium photos ready for 0ms instant switching!
+    this.readyHistory = []; // Already-decoded fallback pool when mashing super fast
+    this._inFlight = 0;
   }
 
   async init() {
@@ -48,7 +51,75 @@ class PhotoLibrary {
       this.daiPhotos = [];
     }
     this.loaded = true;
+    this.warmUpQueue(12);
     return this.photos;
+  }
+
+  warmUpQueue(target = 12) {
+    if (this.photos.length === 0) return;
+    while (this.readyQueue.length + this._inFlight < target) {
+      this._prefetchOne();
+    }
+  }
+
+  _prefetchOne() {
+    if (this.photos.length === 0) return;
+    const item = this.getRandom('medium');
+    if (this.imageCache.has(item.src)) {
+      // Already decoded in browser cache -> push straight into readyQueue
+      this.readyQueue.push(item);
+      return;
+    }
+    this._inFlight++;
+    const img = new Image();
+    img.decoding = 'async';
+    const done = (ok) => {
+      this._inFlight = Math.max(0, this._inFlight - 1);
+      if (ok) {
+        this.imageCache.set(item.src, img);
+        this.readyQueue.push(item);
+        if (this.readyHistory.length < 40) this.readyHistory.push(item);
+      }
+    };
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().then(() => done(true)).catch(() => done(true));
+      } else {
+        done(true);
+      }
+    };
+    img.onerror = () => done(false);
+    img.src = item.src;
+  }
+
+  // Returns an ALREADY-DECODED random photo of Ngọc for 0ms lag-free mascot petting & album browsing!
+  getInstantRandom(excludeId = null) {
+    let picked = null;
+    while (this.readyQueue.length > 0) {
+      const cand = this.readyQueue.shift();
+      if (!excludeId || cand.id !== excludeId || this.readyQueue.length === 0) {
+        picked = cand;
+        break;
+      }
+    }
+    // Refill background preload queue immediately
+    this.warmUpQueue(12);
+
+    if (picked) {
+      if (!this.readyHistory.some((p) => p.id === picked.id) && this.readyHistory.length < 40) {
+        this.readyHistory.push(picked);
+      }
+      return picked;
+    }
+
+    // If user mashed faster than 12 clicks in <0.5s, serve instantly from already-decoded history!
+    if (this.readyHistory.length > 1) {
+      const candidates = this.readyHistory.filter((p) => p.id !== excludeId);
+      const pool = candidates.length > 0 ? candidates : this.readyHistory;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    return this.getRandom('medium');
   }
 
   getDaiRandom(size = 'medium') {

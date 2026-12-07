@@ -1,11 +1,11 @@
-import { photos } from './photos.js';
+import { photos } from './photos.js?v=4';
 import { sound } from './sound.js';
 import { net } from './network.js';
 import { emotes } from './emotes.js';
 
-import { createMischiefGame } from './games/mischief.js?v=3';
-import { createBathEscapeGame } from './games/bathEscape.js?v=3';
-import { createPikachuNgocGame } from './games/pikachuNgoc.js?v=3';
+import { createMischiefGame } from './games/mischief.js?v=4';
+import { createBathEscapeGame } from './games/bathEscape.js?v=4';
+import { createPikachuNgocGame } from './games/pikachuNgoc.js?v=4';
 
 // Full 9-game roadmap catalog (Phase 1 = 3 playable games, Phases 2-3 previewed cleanly)
 const GAME_CATALOG = [
@@ -280,7 +280,9 @@ class AppController {
     const countChip = document.getElementById('photo-count-chip');
     const petBtn = document.getElementById('mascot-pet-btn');
 
-    const first = photos.getRandom('medium');
+    let currentMascotId = null;
+    const first = photos.getInstantRandom();
+    currentMascotId = first.id;
     imgEl.src = first.src;
     countChip.textContent = `📸 ${photos.count()} ảnh bé Ngọc`;
     petChip.textContent = `🤍 Đã nựng: ${this.petCount}`;
@@ -291,8 +293,9 @@ class AppController {
       localStorage.setItem('ngoc_pet_count', String(this.petCount));
       petChip.textContent = `🤍 Đã nựng: ${this.petCount}`;
 
-      // Switch Ngọc photo & funny quote
-      const next = photos.getRandom('medium');
+      // Switch Ngọc photo INSTANTLY from pre-decoded RAM queue + funny quote
+      const next = photos.getInstantRandom(currentMascotId);
+      currentMascotId = next.id;
       imgEl.src = next.src;
       speechEl.textContent = NGOC_QUOTES[Math.floor(Math.random() * NGOC_QUOTES.length)];
 
@@ -565,7 +568,7 @@ class AppController {
   }
 
   showNextAlbumPhoto() {
-    const pic = photos.getRandom('medium');
+    const pic = photos.getInstantRandom(this.currentAlbumPhoto?.id);
     this.currentAlbumPhoto = pic;
     document.getElementById('album-img').src = pic.src;
     document.getElementById('album-caption').textContent =
