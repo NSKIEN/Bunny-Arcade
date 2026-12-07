@@ -1,0 +1,723 @@
+// Game 3: 🧩 Pikachu Ảnh Thỏ Ngọc (Classic Onet Connect using 125+ real photos of Ngọc!)
+
+const BOARD_SIZES = {
+  easy: { label: '🌱 6×6 (36 ô)', rows: 6, cols: 6, unique: 14 },
+  medium: { label: '🥕 6×8 (48 ô)', rows: 8, cols: 6, unique: 20 },
+  hard: { label: '🔥 8×10 (80 ô)', rows: 10, cols: 8, unique: 32 },
+};
+
+const DIRS = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+];
+
+// Classic Onet / Pikachu pathfinder: max 2 turns (<= 3 straight segments) on padded grid
+function findConnectPath(grid, rows, cols, r1, c1, r2, c2) {
+  if (r1 === r2 && c1 === c2) return null;
+  if (!grid[r1][c1] || grid[r1][c1] !== grid[r2][c2]) return null;
+
+  const H = rows + 2;
+  const W = cols + 2;
+
+  // best[r][c][dir] = min turns used to reach (r,c) moving in direction dir
+  const best = Array.from({ length: H }, () =>
+    Array.from({ length: W }, () => [9, 9, 9, 9])
+  );
+
+  // Queue items: { r, c, dir, turns, path }
+  const q = [];
+  for (let d = 0; d < 4; d++) {
+    const nr = r1 + DIRS[d][0];
+    const nc = c1 + DIRS[d][1];
+    if (nr < 0 || nr >= H || nc < 0 || nc >= W) continue;
+    if (nr === r2 && nc === c2) {
+      return [[r1, c1], [r2, c2]];
+    }
+    if (grid[nr][nc] === null) {
+      best[nr][nc][d] = 0;
+      q.push({ r: nr, c: nc, dir: d, turns: 0, path: [[r1, c1], [nr, nc]] });
+    }
+  }
+
+  let head = 0;
+  let winningPath = null;
+  let winningTurns = 9;
+
+  while (head < q.length) {
+    const cur = q[head++];
+    if (cur.turns >= winningTurns) continue;
+
+    for (let d = 0; d < 4; d++) {
+      const nextTurns = d === cur.dir ? cur.turns : cur.turns + 1;
+      if (nextTurns > 2 || nextTurns >= winningTurns) continue;
+
+      const nr = cur.r + DIRS[d][0];
+      const nc = cur.c + DIRS[d][1];
+      if (nr < 0 || nr >= H || nc < 0 || nc >= W) continue;
+
+      const nextPath = d === cur.dir
+        ? [...cur.path.slice(0, -1), [nr, nc]]
+        : [...cur.path, [nr, nc]];
+
+      if (nr === r2 && nc === c2) {
+        winningTurns = nextTurns;
+        winningPath = nextPath;
+        continue;
+      }
+
+      if (grid[nr][nc] === null && nextTurns < best[nr][nc][d]) {
+        best[nr][nc][d] = nextTurns;
+        q.push({ r: nr, c: nc, dir: d, turns: nextTurns, path: nextPath });
+      }
+    }
+  }
+
+  return winningPath;
+}
+
+function findAnyValidPair(grid, rows, cols) {
+  const byId = new Map();
+  for (let r = 1; r <= rows; r++) {
+    for (let c = 1; c <= cols; c++) {
+      const val = grid[r][c];
+      if (!val) continue;
+      if (!byId.has(val)) byId.set(val, []);
+      byId.get(val).push([r, c]);
+    }
+  }
+  for (const coords of byId.values()) {
+    for (let i = 0; i < coords.length; i++) {
+      for (let j = i + 1; j < coords.length; j++) {
+        const [r1, c1] = coords[i];
+        const [r2, c2] = coords[j];
+        const path = findConnectPath(grid, rows, cols, r1, c1, r2, c2);
+        if (path) return { r1, c1, r2, c2, path };
+      }
+    }
+  }
+  return null;
+}
+
+export function createPikachuNgocGame(container, ctx) {
+  const { photos, sound, net, showToast, saveBest, awardSessionPoint } = ctx;
+
+  let mode = net.isConnected() ? 'coop' : 'solo'; // 'solo' | 'coop' | 'versus'
+  let sizeKey = 'medium';
+  let running = false;
+  let timerId = null;
+
+  let state = null;
+  let selected = null;      // { r, c }
+  let peerSelected = null;  // { r, c }
+  let hintedPair = null;    // { r1, c1, r2, c2 }
+  let activeLine = null;    // array of [r, c]
+  let lineTimeout = null;
+
+  const coverPic = photos.getRandom('medium');
+
+  container.innerHTML = `
+    <div class="mg-shell">
+      <div class="onet-toolbar">
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <span class="hud-pill" id="pk-timer">⏱️ 00:00</span>
+          <span class="hud-pill carrot" id="pk-left">🧩 Còn: 0 cặp</span>
+          <span class="hud-pill mint hidden" id="pk-vs-score">🎀 0 - 0 🧣</span>
+        </div>
+        <div class="onet-actions">
+          <button class="btn btn-cream btn-sm" id="pk-btn-hint">💡 Gợi ý</button>
+          <button class="btn btn-soft btn-sm" id="pk-btn-shuffle">🔀 Xáo</button>
+        </div>
+      </div>
+
+      <div class="onet-board-stage" id="pk-stage">
+        <div class="onet-grid-wrapper" id="pk-grid"></div>
+      </div>
+
+      <div class="mg-overlay" id="pk-overlay">
+        <img class="mg-overlay-photo" id="pk-ov-photo" src="${coverPic.src}" alt="Bé Ngọc" />
+        <h2 id="pk-ov-title">🧩 Pikachu Ảnh Thỏ Ngọc</h2>
+        <p id="pk-ov-desc">
+          Chọn 2 bức ảnh bé Ngọc giống nhau nối được bằng tối đa <strong>3 đoạn thẳng</strong>! Mỗi ván tự bốc ngẫu nhiên từ kho <strong>${photos.count()} ảnh thật</strong> của Ngọc!
+        </p>
+        <div class="result-stats hidden" id="pk-ov-stats"></div>
+        <div class="mode-pills" id="pk-size-pills"></div>
+        <div class="mode-pills" id="pk-mode-pills"></div>
+        <button class="btn btn-carrot btn-lg" id="pk-btn-start">▶ Bắt đầu nối ảnh Ngọc!</button>
+      </div>
+    </div>
+  `;
+
+  const hudTimer = container.querySelector('#pk-timer');
+  const hudLeft = container.querySelector('#pk-left');
+  const hudVs = container.querySelector('#pk-vs-score');
+  const stageEl = container.querySelector('#pk-stage');
+  const gridEl = container.querySelector('#pk-grid');
+  const btnHint = container.querySelector('#pk-btn-hint');
+  const btnShuffle = container.querySelector('#pk-btn-shuffle');
+
+  const overlay = container.querySelector('#pk-overlay');
+  const ovPhoto = container.querySelector('#pk-ov-photo');
+  const ovTitle = container.querySelector('#pk-ov-title');
+  const ovDesc = container.querySelector('#pk-ov-desc');
+  const ovStats = container.querySelector('#pk-ov-stats');
+  const sizePills = container.querySelector('#pk-size-pills');
+  const modePills = container.querySelector('#pk-mode-pills');
+  const btnStart = container.querySelector('#pk-btn-start');
+
+  let currentTileSize = 48;
+  const GAP = 4;
+
+  function isAuthority() {
+    return !net.isConnected() || net.isHost();
+  }
+
+  function renderSelectors() {
+    const conn = net.isConnected();
+    if (!conn && mode !== 'solo') mode = 'solo';
+
+    // Size selector
+    sizePills.innerHTML = '';
+    Object.entries(BOARD_SIZES).forEach(([k, info]) => {
+      const b = document.createElement('button');
+      b.className = `mode-chip ${sizeKey === k ? 'active' : ''}`;
+      b.innerHTML = `<span>${info.label}</span>`;
+      b.addEventListener('click', () => {
+        sound.pop();
+        sizeKey = k;
+        renderSelectors();
+        if (net.isConnected()) net.send('pk:cfg', { mode, sizeKey });
+      });
+      sizePills.appendChild(b);
+    });
+
+    // Mode selector
+    const modes = [
+      { id: 'solo', label: '🐰 1 Người', sub: 'Phá bảng tính giờ', enabled: true },
+      { id: 'coop', label: '💕 2P Co-op', sub: 'Cùng dọn chung bảng', enabled: conn },
+      { id: 'versus', label: '🏆 2P Đua Tốc', sub: 'Ai nối nhiều cặp hơn', enabled: conn },
+    ];
+    modePills.innerHTML = '';
+    modes.forEach((m) => {
+      const b = document.createElement('button');
+      b.className = `mode-chip ${mode === m.id ? 'active' : ''}`;
+      b.disabled = !m.enabled;
+      b.innerHTML = `<span>${m.label}</span><small>${m.enabled ? m.sub : 'Cần kết nối 2 máy'}</small>`;
+      b.addEventListener('click', () => {
+        if (!m.enabled) return;
+        sound.pop();
+        mode = m.id;
+        renderSelectors();
+        if (net.isConnected()) net.send('pk:cfg', { mode, sizeKey });
+      });
+      modePills.appendChild(b);
+    });
+
+    btnStart.textContent = (conn && !net.isHost())
+      ? '⏳ Báo chủ phòng sẵn sàng!'
+      : '▶ Bắt đầu nối ảnh Ngọc!';
+  }
+
+  function generateBoard(cfg) {
+    const { rows, cols, unique } = cfg;
+    const totalPairs = (rows * cols) / 2;
+    const distinctCount = Math.min(unique, totalPairs, Math.max(1, photos.count()));
+    const sampled = photos.sampleDistinct(distinctCount, 'thumb');
+
+    const tileIds = [];
+    for (let i = 0; i < totalPairs; i++) {
+      const pid = sampled[i % sampled.length].id;
+      tileIds.push(pid, pid);
+    }
+
+    // Shuffle tiles
+    for (let i = tileIds.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [tileIds[i], tileIds[j]] = [tileIds[j], tileIds[i]];
+    }
+
+    const grid = Array.from({ length: rows + 2 }, () => Array(cols + 2).fill(null));
+    let k = 0;
+    for (let r = 1; r <= rows; r++) {
+      for (let c = 1; c <= cols; c++) {
+        grid[r][c] = tileIds[k++];
+      }
+    }
+
+    // Ensure at least one valid move initially
+    if (!findAnyValidPair(grid, rows, cols)) {
+      shuffleRemainingGrid(grid, rows, cols);
+    }
+
+    return {
+      mode,
+      sizeKey,
+      rows,
+      cols,
+      grid,
+      pairsLeft: totalPairs,
+      totalPairs,
+      elapsedSec: 0,
+      p1Pairs: 0,
+      p2Pairs: 0,
+      combo: 0,
+      ended: false,
+    };
+  }
+
+  function shuffleRemainingGrid(grid, rows, cols) {
+    const coords = [];
+    const vals = [];
+    for (let r = 1; r <= rows; r++) {
+      for (let c = 1; c <= cols; c++) {
+        if (grid[r][c] !== null) {
+          coords.push([r, c]);
+          vals.push(grid[r][c]);
+        }
+      }
+    }
+    if (vals.length < 2) return;
+
+    for (let attempt = 0; attempt < 20; attempt++) {
+      for (let i = vals.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [vals[i], vals[j]] = [vals[j], vals[i]];
+      }
+      coords.forEach(([r, c], idx) => { grid[r][c] = vals[idx]; });
+      if (findAnyValidPair(grid, rows, cols)) return;
+    }
+  }
+
+  function startGame(fromRemote = false, remoteState = null) {
+    sound.boing();
+    ovStats.classList.add('hidden');
+    overlay.classList.add('hidden');
+    selected = null;
+    peerSelected = null;
+    hintedPair = null;
+    activeLine = null;
+
+    if (fromRemote && remoteState) {
+      mode = remoteState.mode;
+      sizeKey = remoteState.sizeKey;
+      state = remoteState;
+    } else {
+      state = generateBoard(BOARD_SIZES[sizeKey]);
+      if (net.isConnected()) net.send('pk:start', state);
+    }
+
+    running = true;
+    clearInterval(timerId);
+    timerId = setInterval(() => {
+      if (!running || !state) return;
+      state.elapsedSec++;
+      updateHud();
+    }, 1000);
+
+    updateHud();
+    renderBoard();
+  }
+
+  function formatTime(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  function updateHud() {
+    if (!state) return;
+    hudTimer.textContent = `⏱️ ${formatTime(state.elapsedSec)}`;
+    hudLeft.textContent = `🧩 Còn: ${state.pairsLeft} cặp`;
+    hudVs.classList.toggle('hidden', mode !== 'versus');
+    if (mode === 'versus') {
+      const myScore = net.role === 'guest' ? state.p2Pairs : state.p1Pairs;
+      const peerScore = net.role === 'guest' ? state.p1Pairs : state.p2Pairs;
+      hudVs.textContent = `🎀 ${myScore} - ${peerScore} 🧣`;
+    }
+  }
+
+  function computeTileSize() {
+    if (!state) return 44;
+    const rect = stageEl.getBoundingClientRect();
+    const availW = Math.max(180, rect.width - 20);
+    const availH = Math.max(180, rect.height - 20);
+    // Reserve tiny outer margin for border path line
+    const pad = 16;
+    const maxW = Math.floor((availW - pad - (state.cols - 1) * GAP) / state.cols);
+    const maxH = Math.floor((availH - pad - (state.rows - 1) * GAP) / state.rows);
+    return Math.max(28, Math.min(82, maxW, maxH));
+  }
+
+  function renderBoard() {
+    if (!state) return;
+    currentTileSize = computeTileSize();
+
+    gridEl.style.gridTemplateColumns = `repeat(${state.cols}, ${currentTileSize}px)`;
+    gridEl.style.gridTemplateRows = `repeat(${state.rows}, ${currentTileSize}px)`;
+    gridEl.style.gap = `${GAP}px`;
+    gridEl.innerHTML = '';
+
+    for (let r = 1; r <= state.rows; r++) {
+      for (let c = 1; c <= state.cols; c++) {
+        const pid = state.grid[r][c];
+        const btn = document.createElement('button');
+        btn.className = 'onet-tile';
+        btn.dataset.r = String(r);
+        btn.dataset.c = String(c);
+        btn.style.width = `${currentTileSize}px`;
+        btn.style.height = `${currentTileSize}px`;
+
+        if (!pid) {
+          btn.classList.add('empty');
+        } else {
+          const img = document.createElement('img');
+          img.src = photos.getById(pid, 'thumb');
+          img.alt = 'Bé Ngọc';
+          img.loading = 'eager';
+          btn.appendChild(img);
+
+          if (selected && selected.r === r && selected.c === c) {
+            btn.classList.add('selected');
+          }
+          if (peerSelected && peerSelected.r === r && peerSelected.c === c) {
+            btn.classList.add('peer-selected');
+          }
+          if (hintedPair && ((hintedPair.r1 === r && hintedPair.c1 === c) || (hintedPair.r2 === r && hintedPair.c2 === c))) {
+            btn.classList.add('hinted');
+          }
+
+          btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            handleTileTap(r, c);
+          });
+        }
+
+        gridEl.appendChild(btn);
+      }
+    }
+
+    if (activeLine) {
+      drawConnectLine(activeLine);
+    }
+  }
+
+  function cellCenterPx(r, c) {
+    // Map padded coords (0..rows+1, 0..cols+1) to pixel coordinates relative to gridEl
+    const step = currentTileSize + GAP;
+    const x = (c - 1) * step + currentTileSize / 2;
+    const y = (r - 1) * step + currentTileSize / 2;
+    return [x, y];
+  }
+
+  function drawConnectLine(path) {
+    gridEl.querySelector('.onet-line-svg')?.remove();
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'onet-line-svg');
+    svg.style.overflow = 'visible';
+
+    const pts = path.map(([r, c]) => cellCenterPx(r, c).join(',')).join(' ');
+
+    // White glow under-stroke
+    const glow = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    glow.setAttribute('points', pts);
+    glow.setAttribute('fill', 'none');
+    glow.setAttribute('stroke', '#ffffff');
+    glow.setAttribute('stroke-width', '9');
+    glow.setAttribute('stroke-linecap', 'round');
+    glow.setAttribute('stroke-linejoin', 'round');
+
+    // Main vibrant carrot-pink stroke
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    line.setAttribute('points', pts);
+    line.setAttribute('fill', 'none');
+    line.setAttribute('stroke', '#ff5d8f');
+    line.setAttribute('stroke-width', '5');
+    line.setAttribute('stroke-linecap', 'round');
+    line.setAttribute('stroke-linejoin', 'round');
+
+    svg.appendChild(glow);
+    svg.appendChild(line);
+    gridEl.appendChild(svg);
+  }
+
+  function getTileEl(r, c) {
+    return gridEl.querySelector(`.onet-tile[data-r="${r}"][data-c="${c}"]`);
+  }
+
+  function handleTileTap(r, c) {
+    if (!running || !state || state.ended) return;
+    if (!state.grid[r][c]) return;
+
+    // Deselect if tapping the same tile
+    if (selected && selected.r === r && selected.c === c) {
+      sound.pop();
+      selected = null;
+      if (net.isConnected()) net.send('pk:sel', { sel: null });
+      renderBoard();
+      return;
+    }
+
+    if (!selected) {
+      sound.pop();
+      selected = { r, c };
+      if (net.isConnected()) net.send('pk:sel', { sel: selected });
+      renderBoard();
+      return;
+    }
+
+    // Attempt match between selected and (r, c)
+    const r1 = selected.r;
+    const c1 = selected.c;
+    const path = findConnectPath(state.grid, state.rows, state.cols, r1, c1, r, c);
+
+    if (path) {
+      const who = net.role === 'guest' ? 'p2' : 'p1';
+      if (isAuthority()) {
+        applyMatch(r1, c1, r, c, path, who);
+      } else {
+        // Optimistically clear locally and inform Host
+        net.send('pk:try_match', { r1, c1, r2: r, c2: c });
+        selected = null;
+        net.send('pk:sel', { sel: null });
+      }
+    } else {
+      // Mismatch or blocked path — switch selection or shake!
+      sound.wrong();
+      const el1 = getTileEl(r1, c1);
+      const el2 = getTileEl(r, c);
+      el1?.classList.add('wrong');
+      el2?.classList.add('wrong');
+      setTimeout(() => {
+        el1?.classList.remove('wrong');
+        el2?.classList.remove('wrong');
+      }, 260);
+      selected = { r, c };
+      if (net.isConnected()) net.send('pk:sel', { sel: selected });
+      renderBoard();
+    }
+  }
+
+  function applyMatch(r1, c1, r2, c2, path, who) {
+    if (!state || state.ended) return;
+    if (!state.grid[r1][c1] || !state.grid[r2][c2]) return;
+
+    state.grid[r1][c1] = null;
+    state.grid[r2][c2] = null;
+    state.pairsLeft--;
+    state.combo++;
+    if (who === 'p1') state.p1Pairs++;
+    else state.p2Pairs++;
+
+    if (selected && ((selected.r === r1 && selected.c === c1) || (selected.r === r2 && selected.c === c2))) {
+      selected = null;
+    }
+    if (peerSelected && ((peerSelected.r === r1 && peerSelected.c === c1) || (peerSelected.r === r2 && peerSelected.c === c2))) {
+      peerSelected = null;
+    }
+    hintedPair = null;
+
+    sound.match(state.combo);
+
+    // Draw flash connecting line
+    activeLine = path;
+    clearTimeout(lineTimeout);
+    renderBoard();
+    lineTimeout = setTimeout(() => {
+      activeLine = null;
+      gridEl.querySelector('.onet-line-svg')?.remove();
+    }, 280);
+
+    // Check victory or deadlock
+    let didShuffle = false;
+    if (state.pairsLeft <= 0) {
+      state.ended = true;
+    } else if (isAuthority() && !findAnyValidPair(state.grid, state.rows, state.cols)) {
+      shuffleRemainingGrid(state.grid, state.rows, state.cols);
+      didShuffle = true;
+    }
+
+    if (net.isConnected() && isAuthority()) {
+      net.send('pk:matched', {
+        r1, c1, r2, c2, path, who,
+        grid: didShuffle ? state.grid : null,
+        pairsLeft: state.pairsLeft,
+        p1Pairs: state.p1Pairs,
+        p2Pairs: state.p2Pairs,
+        ended: state.ended,
+      });
+    }
+
+    if (didShuffle) {
+      showToast('🔀 Hết nước đi! Bé Ngọc tự xáo lại bài nha!');
+      setTimeout(() => renderBoard(), 300);
+    }
+
+    updateHud();
+
+    if (state.ended) {
+      finishGame();
+    }
+  }
+
+  function finishGame() {
+    running = false;
+    clearInterval(timerId);
+    sound.win();
+
+    const sec = Math.max(1, state.elapsedSec);
+    // Score metric for local best: larger is better (bonus for bigger board & speed)
+    const speedScore = Math.max(10, Math.round((state.totalPairs * 120) / sec));
+    if (mode !== 'versus') {
+      saveBest(speedScore, `${BOARD_SIZES[sizeKey].label.split(' ')[1]} • ${formatTime(sec)}`);
+    }
+
+    ovPhoto.src = photos.getRandom('medium').src;
+    ovStats.classList.remove('hidden');
+
+    if (mode === 'versus') {
+      const myScore = net.role === 'guest' ? state.p2Pairs : state.p1Pairs;
+      const peerScore = net.role === 'guest' ? state.p1Pairs : state.p2Pairs;
+      const tie = myScore === peerScore;
+      const iWon = myScore > peerScore;
+      if (isAuthority()) {
+        if (state.p1Pairs > state.p2Pairs) awardSessionPoint('p1');
+        else if (state.p2Pairs > state.p1Pairs) awardSessionPoint('p2');
+        else awardSessionPoint('both');
+      }
+      ovTitle.textContent = tie ? '🤝 Hòa Nhau Quá Đỉnh!' : (iWon ? '🏆 Bạn Mắt Thần Chiến Thắng!' : '🐰 Người Ấy Nối Nhanh Quá!');
+      ovDesc.textContent = 'Cả hai đều thuộc lòng từng biểu cảm của bé Ngọc luôn rồi!';
+      ovStats.innerHTML = `
+        <div class="stat-box"><span>Bạn nối được</span><strong>${myScore} cặp</strong></div>
+        <div class="stat-box"><span>Người ấy</span><strong>${peerScore} cặp</strong></div>
+        <div class="stat-box"><span>Thời gian</span><strong>${formatTime(sec)}</strong></div>
+      `;
+    } else {
+      if (isAuthority()) awardSessionPoint(mode === 'coop' ? 'both' : 'p1');
+      ovTitle.textContent = '🎉 Dọn Sạch Bảng Ảnh Ngọc!';
+      ovDesc.textContent = mode === 'coop'
+        ? 'Hai bạn phối hợp quá ăn ý! Bé Ngọc vỗ tai khen thưởng nè 🐰👏'
+        : 'Đỉnh quá! Bạn vừa ngắm trọn một bộ sưu tập siêu dễ thương của bé Ngọc!';
+      ovStats.innerHTML = `
+        <div class="stat-box"><span>Thời gian</span><strong>${formatTime(sec)}</strong></div>
+        <div class="stat-box"><span>Tổng số cặp</span><strong>${state.totalPairs}</strong></div>
+      `;
+    }
+
+    renderSelectors();
+    overlay.classList.remove('hidden');
+  }
+
+  btnHint.addEventListener('click', () => {
+    if (!running || !state || state.ended) return;
+    const pair = findAnyValidPair(state.grid, state.rows, state.cols);
+    if (pair) {
+      sound.pop();
+      hintedPair = pair;
+      renderBoard();
+    } else {
+      showToast('Không còn cặp nào nối được, bấm Xáo nhé!');
+    }
+  });
+
+  btnShuffle.addEventListener('click', () => {
+    if (!running || !state || state.ended) return;
+    sound.boing();
+    if (isAuthority()) {
+      shuffleRemainingGrid(state.grid, state.rows, state.cols);
+      selected = null;
+      hintedPair = null;
+      if (net.isConnected()) net.send('pk:shuffle', { grid: state.grid });
+      renderBoard();
+      showToast('🔀 Đã xáo lại bảng ảnh bé Ngọc!');
+    } else {
+      net.send('pk:req_shuffle', {});
+    }
+  });
+
+  btnStart.addEventListener('click', () => {
+    if (net.isConnected() && !net.isHost()) {
+      net.send('pk:req_start', {});
+      showToast('Đã báo chủ phòng sẵn sàng nối ảnh! 🧩');
+      return;
+    }
+    startGame(false);
+  });
+
+  const ro = new ResizeObserver(() => {
+    if (running && state) renderBoard();
+  });
+  ro.observe(stageEl);
+
+  renderSelectors();
+
+  return {
+    onNetMessage(msg) {
+      if (msg.type === 'pk:cfg') {
+        mode = msg.payload.mode;
+        sizeKey = msg.payload.sizeKey;
+        renderSelectors();
+      } else if (msg.type === 'pk:req_start' && net.isHost() && !running) {
+        startGame(false);
+      } else if (msg.type === 'pk:start') {
+        startGame(true, msg.payload);
+      } else if (msg.type === 'pk:sel') {
+        peerSelected = msg.payload?.sel || null;
+        if (running) renderBoard();
+      } else if (msg.type === 'pk:try_match' && isAuthority() && state && !state.ended) {
+        const { r1, c1, r2, c2 } = msg.payload;
+        const path = findConnectPath(state.grid, state.rows, state.cols, r1, c1, r2, c2);
+        if (path) {
+          applyMatch(r1, c1, r2, c2, path, 'p2');
+        }
+      } else if (msg.type === 'pk:matched' && !isAuthority() && state) {
+        const p = msg.payload;
+        state.grid[p.r1][p.c1] = null;
+        state.grid[p.r2][p.c2] = null;
+        state.pairsLeft = p.pairsLeft;
+        state.p1Pairs = p.p1Pairs;
+        state.p2Pairs = p.p2Pairs;
+        state.ended = p.ended;
+        state.combo++;
+        if (selected && ((selected.r === p.r1 && selected.c === p.c1) || (selected.r === p.r2 && selected.c === p.c2))) {
+          selected = null;
+        }
+        hintedPair = null;
+        sound.match(state.combo);
+        activeLine = p.path;
+        clearTimeout(lineTimeout);
+        renderBoard();
+        lineTimeout = setTimeout(() => {
+          activeLine = null;
+          gridEl.querySelector('.onet-line-svg')?.remove();
+          if (p.grid) {
+            state.grid = p.grid;
+            showToast('🔀 Hết nước đi! Bé Ngọc tự xáo lại bài nha!');
+            renderBoard();
+          }
+        }, 280);
+        updateHud();
+        if (state.ended) finishGame();
+      } else if (msg.type === 'pk:req_shuffle' && isAuthority() && state && !state.ended) {
+        shuffleRemainingGrid(state.grid, state.rows, state.cols);
+        selected = null;
+        hintedPair = null;
+        net.send('pk:shuffle', { grid: state.grid });
+        renderBoard();
+        showToast('🔀 Người ấy vừa xáo lại bảng!');
+      } else if (msg.type === 'pk:shuffle' && !isAuthority() && state) {
+        state.grid = msg.payload.grid;
+        selected = null;
+        hintedPair = null;
+        renderBoard();
+        showToast('🔀 Đã xáo lại bảng ảnh bé Ngọc!');
+      }
+    },
+    destroy() {
+      running = false;
+      clearInterval(timerId);
+      clearTimeout(lineTimeout);
+      ro.disconnect();
+    },
+  };
+}

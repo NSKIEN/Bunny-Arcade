@@ -1,0 +1,8 @@
+# Hướng dẫn đặt 4 Sprite 2D của Chị Đài (đứng ngay khuôn cửa hành lang bên trái)
+
+Hiện đã có sẵn bộ 4 sprite vẽ tay (.svg). Nếu bạn muốn thay bằng ảnh riêng (.png / .webp / .jpg), chỉ cần thả file cùng tên vào thư mục này rồi chạy "sync-sprites.bat" (ảnh .png/.jpg/.webp sẽ tự động ưu tiên đè lên .svg!):
+
+1. away.svg / away.png         -> Đứng khuôn cửa quay mặt ra hành lang bấm điện thoại
+2. warning.svg / warning.png   -> Ngoái đầu nửa vòng nghi ngờ nghe tiếng động
+3. watching.svg / watching.png -> Quay mặt vào trong phòng soi bé Ngọc
+4. scolding.svg / scolding.png -> Chỉ tay mắng bé Ngọc khi vừa bắt quả tang!

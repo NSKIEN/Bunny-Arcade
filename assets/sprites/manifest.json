@@ -1,0 +1,29 @@
+{
+    "updatedAt":  "2026-12-07T22:24:37+07:00",
+    "ngoc":  {
+                 "jump_scale":  "assets/sprites/ngoc/jump_scale.svg",
+                 "caught":  "assets/sprites/ngoc/caught.svg",
+                 "idle":  "assets/sprites/ngoc/idle.svg",
+                 "run":  "assets/sprites/ngoc/run.svg",
+                 "chew_cord":  "assets/sprites/ngoc/chew_cord.svg",
+                 "pee":  "assets/sprites/ngoc/pee.svg",
+                 "flip_veggie":  "assets/sprites/ngoc/flip_veggie.svg",
+                 "dig_laundry":  "assets/sprites/ngoc/dig_laundry.svg"
+             },
+    "dai":  {
+                "warning":  "assets/sprites/dai/warning.svg",
+                "scolding":  "assets/sprites/dai/scolding.svg",
+                "away":  "assets/sprites/dai/away.svg",
+                "watching":  "assets/sprites/dai/watching.svg"
+            },
+    "memes":  {
+                  "meme_action":  "assets/memes/meme_action.jpg",
+                  "meme_caught":  "assets/memes/meme_caught.jpg",
+                  "dai_warning":  "assets/memes/dai_warning.jpg",
+                  "dai_scolding":  "assets/memes/dai_scolding.jpg",
+                  "dai_watching":  "assets/memes/dai_watching.jpg",
+                  "dai_away":  "assets/memes/dai_away.jpg",
+                  "meme_innocent":  "assets/memes/meme_innocent.jpg",
+                  "meme_idle":  "assets/memes/meme_idle.jpg"
+              }
+}

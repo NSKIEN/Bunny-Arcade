@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#fff5f7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Vương Quốc Thỏ Ngọc 🐰</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ffe6f0'/%3E%3Cellipse cx='23' cy='18' rx='5.5' ry='14' transform='rotate(-12 23 18)' fill='%23fff' stroke='%235c4338' stroke-width='2.5'/%3E%3Cellipse cx='23' cy='18' rx='2.8' ry='9' transform='rotate(-12 23 18)' fill='%23ffb8ce'/%3E%3Cellipse cx='41' cy='18' rx='5.5' ry='14' transform='rotate(12 41 18)' fill='%23fff' stroke='%235c4338' stroke-width='2.5'/%3E%3Cellipse cx='41' cy='18' rx='2.8' ry='9' transform='rotate(12 41 18)' fill='%23ffb8ce'/%3E%3Ccircle cx='32' cy='39' r='17' fill='%23fff' stroke='%235c4338' stroke-width='2.5'/%3E%3Ccircle cx='26' cy='37' r='2.2' fill='%23b85268'/%3E%3Ccircle cx='38' cy='37' r='2.2' fill='%23b85268'/%3E%3Cellipse cx='32' cy='42' rx='2.5' ry='1.8' fill='%23ff8fb3'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=3" />
+  <link rel="stylesheet" href="css/games.css?v=3" />
+  <!-- PeerJS for serverless 2-device WebRTC play (Internet & LAN) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <!-- QRCode.js for easy phone scan-to-join -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button id="btn-back-hub" class="icon-btn hidden" title="Về Sảnh Chính" aria-label="Về Sảnh Chính">
+          🏠
+        </button>
+        <div class="brand-pill" id="brand-pill">
+          <span class="brand-emoji">🐰</span>
+          <span class="brand-title" id="top-title">Vương Quốc Thỏ Ngọc</span>
+        </div>
+      </div>
+
+      <div class="top-bar-right">
+        <button id="btn-room-status" class="status-pill solo" title="Kết nối 2 thiết bị">
+          <span class="status-dot"></span>
+          <span id="room-status-text">1 Người</span>
+        </button>
+        <button id="btn-sound" class="icon-btn" title="Âm thanh" aria-label="Bật/tắt âm thanh">🔊</button>
+      </div>
+    </header>
+
+    <!-- Main View Container -->
+    <main id="main-container" class="main-container">
+      <!-- HUB VIEW -->
+      <section id="view-hub" class="view hub-view">
+        <!-- Interactive Mascot Card featuring real photos of Ngọc -->
+        <div class="mascot-card">
+          <div class="mascot-bg-dots"></div>
+          <div class="mascot-photo-wrap" id="mascot-pet-btn" role="button" tabindex="0" aria-label="Nựng bé Ngọc">
+            <div class="bunny-ears-decor" aria-hidden="true">
+              <span class="ear left"></span>
+              <span class="ear right"></span>
+            </div>
+            <img id="mascot-photo" class="mascot-photo" alt="Bé Thỏ Ngọc" />
+            <span class="mascot-badge">💕 Nựng Ngọc!</span>
+          </div>
+
+          <div class="mascot-info">
+            <div class="speech-bubble" id="mascot-speech">
+              Chào chị Đài! Hôm nay chơi gì với Ngọc nào? 🥕
+            </div>
+            <div class="mascot-meta">
+              <span class="meta-chip" id="photo-count-chip">📸 Đang tải ảnh Ngọc...</span>
+              <span class="meta-chip" id="pet-count-chip">🤍 Đã nựng: 0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick 2-Player Connect Banner -->
+        <div class="connect-banner" id="connect-banner">
+          <div class="connect-banner-text">
+            <strong>👯 Chơi chung 2 máy</strong>
+            <span id="connect-banner-sub">Tạo phòng hoặc quét QR để chơi cùng nhau!</span>
+          </div>
+          <button id="btn-open-lobby" class="btn btn-pink btn-sm">Kết nối</button>
+        </div>
+
+        <!-- Session Mini Scoreboard (shown when points > 0 or 2P connected) -->
+        <div class="session-bar hidden" id="session-bar">
+          <div class="session-player p1">
+            <span class="p-tag">🎀 Bạn</span>
+            <strong id="score-p1">0</strong>
+          </div>
+          <div class="session-mid">🏆 Phiên hôm nay</div>
+          <div class="session-player p2">
+            <strong id="score-p2">0</strong>
+            <span class="p-tag">🧣 Người ấy</span>
+          </div>
+        </div>
+
+        <!-- Game Arcade Grid -->
+        <div class="section-heading">
+          <h2>🎮 Sảnh Mini-Game</h2>
+          <span class="phase-badge">Chặng 1 • 3/9 game</span>
+        </div>
+
+        <div id="game-grid" class="game-grid">
+          <!-- Populated dynamically by main.js -->
+        </div>
+
+        <!-- Photo Album Peek Button -->
+        <div class="hub-footer-card">
+          <button id="btn-open-album" class="btn btn-cream btn-full">
+            📷 Xem ngẫu nhiên album ảnh bé Ngọc
+          </button>
+        </div>
+      </section>
+
+      <!-- GAME STAGE VIEW -->
+      <section id="view-game" class="view game-view hidden">
+        <div id="game-mount" class="game-mount"></div>
+      </section>
+    </main>
+
+    <!-- Floating Global Bunny Emote Bar -->
+    <div id="emote-dock" class="emote-dock">
+      <button id="btn-toggle-emotes" class="emote-fab" title="Gửi sticker bé Ngọc!" aria-label="Mở sticker thỏ Ngọc">
+        🐰💬
+      </button>
+      <div id="emote-tray" class="emote-tray hidden">
+        <!-- Populated by emotes.js -->
+      </div>
+    </div>
+
+    <!-- Floating Emotes Overlay Layer -->
+    <div id="emote-stage" class="emote-stage" aria-live="polite"></div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- 2-Device Lobby Modal -->
+    <div id="modal-lobby" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card lobby-modal">
+        <div class="modal-header">
+          <h3>👯 Phòng Chơi 2 Thiết Bị</h3>
+          <button class="icon-btn modal-close" data-close="modal-lobby">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Disconnected / Idle State -->
+          <div id="lobby-disconnected">
+            <p class="lobby-desc">
+              Kết nối 1 lần duy nhất ở Sảnh — sau đó chọn game nào cả 2 máy tự động vào cùng nhau!
+            </p>
+
+            <div class="lobby-name-row">
+              <label for="input-player-name">Tên của bạn:</label>
+              <input id="input-player-name" type="text" maxlength="14" placeholder="VD: Anh / Em" />
+            </div>
+
+            <div class="lobby-actions-grid">
+              <button id="btn-create-room" class="btn btn-pink btn-lg">
+                ✨ Tạo phòng mới
+              </button>
+            </div>
+
+            <div class="divider-text"><span>hoặc nhập mã phòng</span></div>
+
+            <div class="join-row">
+              <input id="input-room-code" class="code-input" type="text" maxlength="4" placeholder="VD: NGOC" autocomplete="off" />
+              <button id="btn-join-room" class="btn btn-mint">Vào phòng</button>
+            </div>
+
+            <p class="lobby-tip">
+              💡 <strong>Mẹo tự test trên 1 máy:</strong> Tạo phòng ở tab này, bấm <em>Copy link</em> rồi mở ở tab ẩn danh (hoặc điện thoại của bạn)!
+            </p>
+          </div>
+
+          <!-- Hosting / Waiting State -->
+          <div id="lobby-hosting" class="hidden">
+            <div class="room-code-box">
+              <span class="room-code-label">Mã phòng của hai bạn</span>
+              <div class="room-code-value" id="display-room-code">----</div>
+              <div class="room-share-btns">
+                <button id="btn-copy-link" class="btn btn-cream btn-sm">📋 Copy link mời</button>
+              </div>
+            </div>
+
+            <div class="qr-wrap">
+              <div id="qr-code-box" class="qr-box"></div>
+              <span class="qr-hint">Dùng camera iPhone / Android quét mã để vào ngay!</span>
+            </div>
+
+            <div class="waiting-pulse" id="lobby-wait-text">
+              ⏳ Đang chờ người ấy vào phòng...
+            </div>
+
+            <button id="btn-cancel-room" class="btn btn-soft btn-full">Hủy phòng</button>
+          </div>
+
+          <!-- Connected State -->
+          <div id="lobby-connected" class="hidden">
+            <div class="connected-card">
+              <div class="connected-avatars">
+                <div class="avatar-chip p1">
+                  <img id="lobby-av-1" alt="P1" />
+                  <span id="lobby-name-1">Bạn</span>
+                </div>
+                <div class="heart-bridge">💕</div>
+                <div class="avatar-chip p2">
+                  <img id="lobby-av-2" alt="P2" />
+                  <span id="lobby-name-2">Người ấy</span>
+                </div>
+              </div>
+              <div class="connected-code">Phòng: <strong id="connected-room-code">----</strong></div>
+              <p class="connected-hint">Đã kết nối mượt mà! Đóng bảng này và chọn bất kỳ mini-game nào để cùng chơi nhé.</p>
+            </div>
+            <div class="connected-actions">
+              <button class="btn btn-pink btn-full modal-close" data-close="modal-lobby">🎮 Đi chọn game thôi!</button>
+              <button id="btn-disconnect-room" class="btn btn-soft btn-full">Ngắt kết nối (Chơi 1 người)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Random Ngọc Photo Album Modal -->
+    <div id="modal-album" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card album-modal">
+        <div class="modal-header">
+          <h3>📷 Khoảnh Khắc Bé Ngọc</h3>
+          <button class="icon-btn modal-close" data-close="modal-album">✕</button>
+        </div>
+        <div class="modal-body album-body">
+          <div class="album-polaroid">
+            <img id="album-img" alt="Bé Ngọc" />
+            <div class="album-caption" id="album-caption">Bé Ngọc đang làm nũng 🐰</div>
+          </div>
+          <div class="album-controls">
+            <button id="btn-album-next" class="btn btn-pink">🎲 Xem ảnh khác</button>
+            <button id="btn-album-send" class="btn btn-mint">💌 Bắn cho người ấy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js?v=3"></script>
+</body>
+</html>

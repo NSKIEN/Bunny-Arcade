@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" width="180" height="140">
+  <!-- Ngọc: Joyful chubby boing-jump on the digital scale (facing RIGHT, head center ~(96, 48)) -->
+  <defs>
+    <linearGradient id="furW6" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="70%" stop-color="#fbf6f1"/>
+      <stop offset="100%" stop-color="#ebe0d6"/>
+    </linearGradient>
+    <linearGradient id="earP6" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbd2dc"/>
+      <stop offset="100%" stop-color="#ef9fb3"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Compact air-gap shadow below jumping bunny -->
+  <ellipse cx="90" cy="129" rx="36" ry="6.5" fill="rgba(74, 55, 59, 0.14)"/>
+
+  <!-- Both long pink-lined ears flapping joyfully wide! -->
+  <g transform="translate(82, 34) rotate(-58)">
+    <path d="M0 0 C-16 -10 -46 -11 -60 -1 C-65 3 -61 11 -52 12 C-34 14 -12 8 0 4 Z" fill="#f4ece5" stroke="#5c4338" stroke-width="2.3" stroke-linejoin="round"/>
+    <path d="M-8 0 C-22 -6 -42 -6 -52 1 C-44 6 -22 6 -8 2 Z" fill="url(#earP6)" opacity="0.9"/>
+  </g>
+  <g transform="translate(106, 34) rotate(48)">
+    <path d="M0 0 C16 -10 46 -11 60 -1 C65 3 61 11 52 12 C34 14 12 8 0 4 Z" fill="url(#furW6)" stroke="#5c4338" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M8 0 C22 -6 42 -6 52 1 C44 6 22 6 8 2 Z" fill="url(#earP6)"/>
+  </g>
+
+  <!-- Fluffy round tail peeking out bottom-left -->
+  <path d="M56 96 C44 96 44 111 56 112 C64 112 68 104 62 97 Z" fill="#ffffff" stroke="#5c4338" stroke-width="2.3"/>
+
+  <!-- Round plump bouncing tummy! -->
+  <path d="M56 84 C54 60 72 48 92 48 C114 48 128 62 126 86 C124 108 108 116 90 116 C70 116 58 106 56 84 Z" fill="url(#furW6)" stroke="#5c4338" stroke-width="2.6" stroke-linejoin="round"/>
+
+  <!-- Tucked mid-air hind paws -->
+  <ellipse cx="72" cy="113" rx="13" ry="6.5" transform="rotate(-14 72 113)" fill="#eee3d7" stroke="#5c4338" stroke-width="2.2"/>
+  <ellipse cx="108" cy="113" rx="13" ry="6.5" transform="rotate(14 108 113)" fill="#f5ece3" stroke="#5c4338" stroke-width="2.2"/>
+
+  <!-- Cute front paws raised happily -->
+  <ellipse cx="64" cy="76" rx="9" ry="5.5" transform="rotate(-24 64 76)" fill="url(#furW6)" stroke="#5c4338" stroke-width="2.2"/>
+  <ellipse cx="120" cy="76" rx="9" ry="5.5" transform="rotate(24 120 76)" fill="url(#furW6)" stroke="#5c4338" stroke-width="2.2"/>
+
+  <!-- Happy chubby head -->
+  <path d="M70 48 C70 32 84 26 96 26 C110 26 122 35 122 50 C122 64 109 73 95 73 C81 73 70 63 70 48 Z" fill="url(#furW6)" stroke="#5c4338" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- Happy smiling ruby eyes & pink nose -->
+  <path d="M82 47 Q86 43 90 47 M102 47 Q106 43 110 47" fill="none" stroke="#853c4e" stroke-width="2.3" stroke-linecap="round"/>
+  <ellipse cx="96" cy="54" rx="3.4" ry="2.4" fill="#f39cb2"/>
+  <path d="M91 59 Q96 63 101 59" fill="none" stroke="#5c4338" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Cute bounce lines under paws -->
+  <path d="M62 124 L68 119 M118 124 L112 119" stroke="#ff944d" stroke-width="2" stroke-linecap="round"/>
+</svg>

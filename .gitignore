@@ -1,0 +1,9 @@
+# Original uncompressed photos (kept locally so GitHub Pages stays lightweight)
+raw-photos/
+raw-dai-photos/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/

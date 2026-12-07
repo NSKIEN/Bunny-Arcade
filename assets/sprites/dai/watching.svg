@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 340" width="180" height="340">
+  <defs>
+    <linearGradient id="hairGradS" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5d3f3c"/>
+      <stop offset="55%" stop-color="#452c2b"/>
+      <stop offset="100%" stop-color="#331f20"/>
+    </linearGradient>
+    <linearGradient id="skinGradS" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff0e3"/>
+      <stop offset="100%" stop-color="#f7d5be"/>
+    </linearGradient>
+    <linearGradient id="cardiGradS" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffb3cc"/>
+      <stop offset="60%" stop-color="#ff8ab0"/>
+      <stop offset="100%" stop-color="#e86c96"/>
+    </linearGradient>
+    <linearGradient id="skirtGradS" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6e637d"/>
+      <stop offset="100%" stop-color="#524861"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft floor contact shadow -->
+  <ellipse cx="94" cy="333" rx="35" ry="6.5" fill="rgba(74, 55, 59, 0.23)"/>
+
+  <!-- Legs planted firmly facing RIGHT into the room -->
+  <path d="M77 238 L74 319 C74 324 86 324 88 318 L92 238 Z" fill="#f2ccb4" stroke="#5c4338" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M97 238 L99 320 C99 325 112 325 113 319 L112 238 Z" fill="url(#skinGradS)" stroke="#5c4338" stroke-width="2.4" stroke-linejoin="round"/>
+  <ellipse cx="106" cy="272" rx="3.2" ry="6" fill="#fff4eb" opacity="0.55"/>
+
+  <!-- Cute indoor pink slippers turned slightly right into room at y=333 -->
+  <path d="M68 327 C68 319 80 316 96 318 C102 319 102 330 96 331 L73 331 C68 331 68 329 68 327 Z" fill="#f5a5be" stroke="#5c4338" stroke-width="2.3" stroke-linejoin="round"/>
+  <path d="M93 328 C93 320 107 317 124 319 C129 320 129 332 123 333 L99 333 C94 333 93 330 93 328 Z" fill="#ffb8ce" stroke="#5c4338" stroke-width="2.3" stroke-linejoin="round"/>
+  <path d="M96 331 L125 331" stroke="#e088a5" stroke-width="2.4" stroke-linecap="round"/>
+
+  <!-- Pleated midi skirt -->
+  <path d="M72 166 L116 166 L128 246 C110 251 82 251 64 245 Z" fill="url(#skirtGradS)" stroke="#5c4338" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M82 170 L76 246 M96 170 L95 248 M108 170 L114 247" stroke="#423950" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+
+  <!-- Back hair layer -->
+  <path d="M64 46 C46 58 44 92 50 132 C54 156 64 172 86 174 C106 175 118 158 122 130 C124 100 116 58 96 44 Z" fill="url(#hairGradS)" stroke="#3b2423" stroke-width="2.4" stroke-linejoin="round"/>
+
+  <!-- Left arm akimbo (hand firmly on hip!) -->
+  <path d="M74 104 C54 114 48 134 55 150 C60 160 72 162 78 158 L78 148 C70 148 65 144 64 137 C63 130 68 122 76 117 Z" fill="url(#cardiGradS)" stroke="#5c4338" stroke-width="2.4" stroke-linejoin="round"/>
+
+  <!-- Cozy Cardigan facing 3/4 RIGHT into the room -->
+  <path d="M72 95 C80 89 108 89 117 96 C124 108 125 138 122 170 C108 175 80 175 68 169 C66 142 66 112 72 95 Z" fill="url(#cardiGradS)" stroke="#5c4338" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Cream inner V-neck tee + cute buttons -->
+  <path d="M88 94 L103 128 L113 95 Z" fill="#fffaf3" stroke="#5c4338" stroke-width="1.8" stroke-linejoin="round"/>
+  <line x1="103" y1="128" x2="103" y2="171" stroke="#cf5d84" stroke-width="1.8"/>
+  <circle cx="107" cy="138" r="2.2" fill="#fff4f8" stroke="#854e5d" stroke-width="1.2"/>
+  <circle cx="107" cy="152" r="2.2" fill="#fff4f8" stroke="#854e5d" stroke-width="1.2"/>
+
+  <!-- Right arm lowered holding smartphone on side while staring into the room -->
+  <path d="M114 102 C126 114 130 134 128 152 C127 158 118 158 116 151 L113 124" fill="url(#cardiGradS)" stroke="#5c4338" stroke-width="2.4" stroke-linejoin="round"/>
+  <circle cx="123" cy="156" r="5" fill="url(#skinGradS)" stroke="#5c4338" stroke-width="1.8"/>
+  <g transform="translate(127, 165) rotate(12)">
+    <rect x="-5" y="-10" width="11" height="20" rx="2.6" fill="#46353a" stroke="#36262a" stroke-width="1.6"/>
+    <rect x="-3" y="-7.5" width="7" height="14.5" rx="1.2" fill="#9bdfff"/>
+  </g>
+
+  <!-- Neck -->
+  <path d="M86 80 L86 96 C91 100 101 99 104 95 L103 80 Z" fill="url(#skinGradS)" stroke="#5c4338" stroke-width="2.1"/>
+
+  <!-- Expressive Head facing 3/4 RIGHT into the room! -->
+  <path d="M72 58 C73 41 87 32 105 34 C121 36 129 49 127 66 C125 81 112 91 96 90 C81 89 71 76 72 58 Z" fill="url(#skinGradS)" stroke="#5c4338" stroke-width="2.3"/>
+
+  <!-- Detailed Hair Crown, Soft Bangs & Framing Side Locks -->
+  <path d="M67 60 C66 37 82 26 104 28 C122 30 132 43 130 61 C124 53 118 46 110 45 C106 53 98 57 90 54 C84 62 82 78 78 96 C69 86 67 74 67 60 Z" fill="url(#hairGradS)" stroke="#3b2423" stroke-width="2.3" stroke-linejoin="round"/>
+  <path d="M123 48 C127 60 128 74 124 87 C129 80 132 66 129 52 Z" fill="url(#hairGradS)" stroke="#3b2423" stroke-width="1.8"/>
+  <!-- Hair shine -->
+  <path d="M84 38 C98 34 112 38 120 47" fill="none" stroke="#855e59" stroke-width="2.8" stroke-linecap="round" opacity="0.55"/>
+
+  <!-- Cute Pink Ribbon on side of hair -->
+  <g transform="translate(74, 44) rotate(-25)">
+    <path d="M0 0 C-9 -8 -16 -4 -14 3 C-12 9 -4 7 0 2 Z" fill="#ff8db0" stroke="#5c4338" stroke-width="1.8"/>
+    <path d="M0 0 C9 -8 16 -4 14 3 C12 9 4 7 0 2 Z" fill="#ff8db0" stroke="#5c4338" stroke-width="1.8"/>
+    <circle cx="0" cy="1" r="3.6" fill="#ffd4e3" stroke="#5c4338" stroke-width="1.6"/>
+  </g>
+
+  <!-- Sharp, Hilarious Suspicious/Watching Anime Eyes staring straight RIGHT into room! -->
+  <!-- Left eye -->
+  <path d="M90 61 L104 62 C104 68 92 69 90 61 Z" fill="#fff" stroke="#422929" stroke-width="1.8" stroke-linejoin="round"/>
+  <circle cx="99.5" cy="64" r="2.6" fill="#3a2325"/>
+  <circle cx="100.3" cy="62.8" r="0.9" fill="#fff"/>
+  <!-- Right eye -->
+  <path d="M111 62 L123 61 C123 68 112 69 111 62 Z" fill="#fff" stroke="#422929" stroke-width="1.8" stroke-linejoin="round"/>
+  <circle cx="118.5" cy="64" r="2.5" fill="#3a2325"/>
+  <circle cx="119.2" cy="62.8" r="0.9" fill="#fff"/>
+  <!-- Furrowed stern eyebrows -->
+  <path d="M90 55 L105 58" fill="none" stroke="#3b2423" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M123 55 L110 58" fill="none" stroke="#3b2423" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Rosy blush & cute pouty stern mouth -->
+  <ellipse cx="92" cy="72" rx="4.8" ry="2.5" fill="#ff9eb8" opacity="0.55"/>
+  <ellipse cx="120" cy="72" rx="4" ry="2.3" fill="#ff9eb8" opacity="0.55"/>
+  <path d="M103 78 Q108 75 113 78" fill="none" stroke="#a8445c" stroke-width="2" stroke-linecap="round"/>
+</svg>

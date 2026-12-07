@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" width="180" height="140">
+  <!-- Ngọc: Sneaky cord-chomping pose (facing RIGHT, head lowered ~(132, 92)) -->
+  <defs>
+    <linearGradient id="furW3" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="70%" stop-color="#fbf6f1"/>
+      <stop offset="100%" stop-color="#ebe0d6"/>
+    </linearGradient>
+    <linearGradient id="earP3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbd2dc"/>
+      <stop offset="100%" stop-color="#ef9fb3"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="86" cy="126" rx="58" ry="9" fill="rgba(74, 55, 59, 0.16)"/>
+
+  <!-- Dark power cord being mischievously chewed -->
+  <path d="M148 122 C158 118 164 106 174 104 M138 122 C145 128 162 128 175 123" fill="none" stroke="#42363a" stroke-width="3.4" stroke-linecap="round"/>
+
+  <!-- Far long ear tilted forward/up in mischievous concentration -->
+  <g transform="translate(114, 66) rotate(-42)">
+    <path d="M0 0 C-18 -12 -48 -15 -64 -5 C-70 -1 -67 8 -58 10 C-40 14 -16 9 0 4 Z" fill="#f3ebe4" stroke="#5c4338" stroke-width="2.3" stroke-linejoin="round"/>
+    <path d="M-8 0 C-22 -8 -46 -9 -57 -1 C-48 5 -22 6 -8 2 Z" fill="url(#earP3)" opacity="0.88"/>
+  </g>
+
+  <!-- Fluffy tail raised slightly on crouched haunches -->
+  <path d="M24 88 C12 82 12 98 22 104 C31 108 38 98 34 90 Z" fill="#ffffff" stroke="#5c4338" stroke-width="2.4" stroke-linejoin="round"/>
+
+  <!-- Crouched haunches-high sneaking body -->
+  <path d="M30 116 C24 84 44 60 76 62 C98 64 114 78 126 94 C132 104 128 122 114 124 C86 127 42 126 30 116 Z" fill="url(#furW3)" stroke="#5c4338" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M36 116 C34 92 52 78 72 82 C84 85 88 104 82 122" fill="none" stroke="#d5c6ba" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="46" cy="122" rx="15" ry="5.5" fill="#eee3d7" stroke="#5c4338" stroke-width="2.1"/>
+
+  <!-- Front paws pinning down the cord! -->
+  <path d="M116 112 C126 112 138 116 140 122 C141 126 130 127 120 125 Z" fill="url(#furW3)" stroke="#5c4338" stroke-width="2.3" stroke-linejoin="round"/>
+
+  <!-- Head lowered right onto the cord -->
+  <path d="M108 82 C114 68 134 68 148 79 C158 88 160 104 152 113 C144 120 122 119 112 110 C104 102 104 92 108 82 Z" fill="url(#furW3)" stroke="#5c4338" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- Near long pink-lined ear -->
+  <g transform="translate(116, 74) rotate(-25)">
+    <path d="M0 0 C-18 -12 -52 -13 -70 -1 C-76 4 -72 13 -62 14 C-42 17 -16 11 0 5 Z" fill="url(#furW3)" stroke="#5c4338" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M-8 1 C-24 -7 -50 -7 -63 2 C-53 9 -24 10 -8 4 Z" fill="url(#earP3)"/>
+  </g>
+
+  <!-- Mischievous squinted ruby eye + chomping mouth with cute tiny teeth -->
+  <path d="M133 88 Q139 85 144 89" fill="none" stroke="#7d3647" stroke-width="2.3" stroke-linecap="round"/>
+  <circle cx="155" cy="103" r="2.7" fill="#f39cb2"/>
+  <rect x="147" y="111" width="5" height="5" rx="1.2" fill="#fff" stroke="#5c4338" stroke-width="1.4"/>
+  <!-- Cute yellow spark near bite -->
+  <path d="M158 112 L166 108 M160 116 L169 116 M157 120 L164 124" stroke="#ffaa22" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

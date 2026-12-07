@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" width="180" height="140">
+  <!-- Ngọc: Mischievous nose-shove / plate-flipping pose (facing RIGHT, head center ~(134, 90)) -->
+  <defs>
+    <linearGradient id="furW7" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="70%" stop-color="#fbf6f1"/>
+      <stop offset="100%" stop-color="#ebe0d6"/>
+    </linearGradient>
+    <linearGradient id="earP7" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbd2dc"/>
+      <stop offset="100%" stop-color="#ef9fb3"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="88" cy="126" rx="56" ry="9" fill="rgba(74, 55, 59, 0.16)"/>
+
+  <!-- Far long ear angled upward playfully -->
+  <g transform="translate(114, 66) rotate(-52)">
+    <path d="M0 0 C-18 -12 -48 -14 -64 -4 C-69 0 -66 8 -57 10 C-39 14 -16 9 0 4 Z" fill="#f3ebe4" stroke="#5c4338" stroke-width="2.3" stroke-linejoin="round"/>
+    <path d="M-8 0 C-22 -8 -44 -9 -56 -1 C-47 5 -22 6 -8 2 Z" fill="url(#earP7)" opacity="0.88"/>
+  </g>
+
+  <!-- Playfully raised fluffy tail on high rump -->
+  <path d="M26 80 C14 70 16 88 26 95 C35 100 42 90 36 82 Z" fill="#ffffff" stroke="#5c4338" stroke-width="2.4" stroke-linejoin="round"/>
+
+  <!-- Playful bow/shove posture: rump high, shoulders low pushing forward! -->
+  <path d="M32 114 C26 80 46 56 78 60 C100 63 116 78 128 96 C134 106 128 122 114 124 C84 127 44 124 32 114 Z" fill="url(#furW7)" stroke="#5c4338" stroke-width="2.6" stroke-linejoin="round"/>
+  <ellipse cx="48" cy="121" rx="15" ry="5.5" fill="#eee3d7" stroke="#5c4338" stroke-width="2.1"/>
+
+  <!-- Front paw shoving plate forward! -->
+  <path d="M122 110 C136 108 152 110 156 116 C158 122 146 125 134 123 L116 120" fill="url(#furW7)" stroke="#5c4338" stroke-width="2.3" stroke-linejoin="round"/>
+
+  <!-- Head nudging forward with snout -->
+  <path d="M110 80 C116 66 136 66 150 77 C160 86 162 101 154 110 C146 117 124 116 114 107 C106 100 106 90 110 80 Z" fill="url(#furW7)" stroke="#5c4338" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- Near long pink-lined ear -->
+  <g transform="translate(118, 74) rotate(-32)">
+    <path d="M0 0 C-18 -12 -52 -13 -70 -1 C-75 4 -71 13 -61 14 C-41 17 -16 11 0 5 Z" fill="url(#furW7)" stroke="#5c4338" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M-8 1 C-24 -7 -50 -7 -62 2 C-53 9 -24 10 -8 4 Z" fill="url(#earP7)"/>
+  </g>
+
+  <ellipse cx="141" cy="88" rx="4.2" ry="3.5" fill="#b85268" stroke="#5c4338" stroke-width="1.4"/>
+  <circle cx="142.5" cy="86.8" r="1.3" fill="#fff"/>
+  <circle cx="157" cy="99" r="2.8" fill="#f39cb2"/>
+  <!-- Cute flying green leaf accent -->
+  <path d="M161 90 Q170 84 174 92 Q166 96 161 90 Z" fill="#5ec98c" stroke="#3c7a56" stroke-width="1.3"/>
+</svg>

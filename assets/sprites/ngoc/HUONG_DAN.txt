@@ -1,0 +1,16 @@
+# Hướng dẫn đặt Sprite 2D của Bé Ngọc (nền trong suốt .png khuyến khích)
+
+Bạn chỉ cần thả/ghi đè ảnh vào thư mục này đúng tên file (hỗ trợ .png, .webp hoặc .jpg):
+
+1. idle.png        -> Bé Ngọc nằm dài trông chừng chị Đài (dùng lúc đầu game & lúc giả ngơ!)
+2. run.png         -> Bé Ngọc đang chạy / nhảy di chuyển giữa các vị trí
+3. chew_cord.png   -> Đang cắn dây máy tính / cắn dây quạt
+4. pee.png         -> Đang tè bậy lên thảm xanh rêu
+5. dig_laundry.png -> Đang bới tung sọt quần áo xanh
+6. jump_scale.png  -> Đang nhảy tưng tưng trên cân điện tử
+7. flip_veggie.png -> Đang lật úp đĩa rau muống & cà rốt
+8. caught.png      -> Giật mình hốt hoảng khi bị chị Đài phát hiện quả tang!
+
+Lưu ý:
+- Nếu bạn dùng đuôi .png đúng tên trên thì F5 trình duyệt là nhận ngay!
+- Nếu bạn đổi sang đuôi .jpg hoặc .webp, hãy nhấp đúp "update-photos.bat" ở thư mục gốc để game tự quét lại tên file mới.

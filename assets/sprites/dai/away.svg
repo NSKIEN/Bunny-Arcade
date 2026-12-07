@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 340" width="180" height="340">
+  <defs>
+    <linearGradient id="hairGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5d3f3c"/>
+      <stop offset="55%" stop-color="#452c2b"/>
+      <stop offset="100%" stop-color="#331f20"/>
+    </linearGradient>
+    <linearGradient id="skinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff0e3"/>
+      <stop offset="100%" stop-color="#f7d5be"/>
+    </linearGradient>
+    <linearGradient id="cardiGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffc2d6"/>
+      <stop offset="65%" stop-color="#ffa3c0"/>
+      <stop offset="100%" stop-color="#ef87aa"/>
+    </linearGradient>
+    <linearGradient id="skirtGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6e637d"/>
+      <stop offset="100%" stop-color="#524861"/>
+    </linearGradient>
+    <linearGradient id="phoneGlow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#d4f4ff"/>
+      <stop offset="100%" stop-color="#96dcff"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft floor contact shadow -->
+  <ellipse cx="94" cy="333" rx="34" ry="6.5" fill="rgba(74, 55, 59, 0.22)"/>
+
+  <!-- Back leg (left leg slightly forward toward hallway) -->
+  <path d="M77 238 L72 318 C72 323 84 323 86 318 L92 238 Z" fill="#f2ccb4" stroke="#5c4338" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- Front leg (right leg) -->
+  <path d="M97 238 L98 320 C98 325 111 325 112 319 L111 238 Z" fill="url(#skinGrad)" stroke="#5c4338" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- Subtle knee highlight -->
+  <ellipse cx="105" cy="272" rx="3.2" ry="6" fill="#fff4eb" opacity="0.55"/>
+
+  <!-- Cute indoor pink bunny slippers planted solidly at y=333 -->
+  <!-- Left slipper -->
+  <path d="M58 325 C58 317 70 315 86 317 C91 318 92 329 86 331 L63 331 C58 331 58 328 58 325 Z" fill="#f5a5be" stroke="#5c4338" stroke-width="2.3" stroke-linejoin="round"/>
+  <path d="M60 329 L88 329" stroke="#d97b99" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Right slipper -->
+  <path d="M84 327 C84 319 98 316 114 319 C119 320 119 331 113 333 L90 333 C85 333 84 330 84 327 Z" fill="#ffb8ce" stroke="#5c4338" stroke-width="2.3" stroke-linejoin="round"/>
+  <path d="M87 331 L115 331" stroke="#e088a5" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="96" cy="322" r="2.2" fill="#fff" opacity="0.75"/>
+
+  <!-- Pleated midi skirt -->
+  <path d="M73 166 L116 166 L128 246 C110 251 82 251 64 245 Z" fill="url(#skirtGrad)" stroke="#5c4338" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Skirt pleat lines & soft shading -->
+  <path d="M82 170 L76 246 M96 170 L94 248 M108 170 L114 247" stroke="#423950" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+  <path d="M67 238 C85 244 108 244 126 239" fill="none" stroke="#857996" stroke-width="1.5" opacity="0.5"/>
+
+  <!-- Back hair layer flowing gently down back -->
+  <path d="M80 42 C56 46 48 74 54 114 C58 140 66 164 82 172 C108 175 130 158 134 128 C138 96 130 56 108 42 Z" fill="url(#hairGrad)" stroke="#3b2423" stroke-width="2.4" stroke-linejoin="round"/>
+
+  <!-- Far/left arm reaching out toward hallway holding phone -->
+  <path d="M74 106 C60 114 48 128 45 142 C44 148 53 151 58 146 L72 128" fill="#f08eae" stroke="#5c4338" stroke-width="2.3" stroke-linejoin="round"/>
+
+  <!-- Cozy Pastel Pink Cardigan (3/4 side-back view) -->
+  <path d="M72 95 C80 89 106 89 114 96 C122 106 125 138 122 170 C108 175 80 175 68 169 C66 142 66 112 72 95 Z" fill="url(#cardiGrad)" stroke="#5c4338" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Cream tee peeking at collar/front edge -->
+  <path d="M72 96 C75 102 74 122 69 138 L66 110 Z" fill="#fffaf3" stroke="#5c4338" stroke-width="1.8"/>
+  <!-- Cardigan rib hem & subtle folds -->
+  <path d="M69 162 C86 167 107 167 121 162" fill="none" stroke="#d97296" stroke-width="2" opacity="0.7"/>
+  <path d="M84 122 C88 136 86 150 82 162 M108 118 C111 134 110 150 107 162" fill="none" stroke="#df7a9d" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
+
+  <!-- Near/right sleeve bent gently forward toward phone -->
+  <path d="M100 102 C112 108 114 124 106 138 C98 150 74 154 57 148 C52 146 53 136 60 135 C74 134 86 130 91 120" fill="url(#cardiGrad)" stroke="#5c4338" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- Cuff & hand holding smartphone -->
+  <path d="M58 135 C52 135 47 139 48 144 C49 149 56 149 60 146" fill="url(#skinGrad)" stroke="#5c4338" stroke-width="2"/>
+
+  <!-- Glowing Smartphone held out toward the sunlit hallway -->
+  <g transform="translate(38, 134) rotate(-20)">
+    <rect x="-7" y="-16" width="15" height="28" rx="3.5" fill="#46353a" stroke="#36262a" stroke-width="1.8"/>
+    <rect x="-4.5" y="-12.5" width="10" height="21" rx="1.8" fill="url(#phoneGlow)"/>
+    <line x1="-2" y1="-8" x2="3" y2="-8" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity="0.8"/>
+    <line x1="-2" y1="-3" x2="2" y2="-3" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+  </g>
+  <!-- Subtle phone light halo -->
+  <ellipse cx="44" cy="128" rx="12" ry="10" fill="#bcecff" opacity="0.22"/>
+
+  <!-- Neck -->
+  <path d="M83 80 L83 96 C88 100 98 99 101 95 L100 80 Z" fill="url(#skinGrad)" stroke="#5c4338" stroke-width="2.1"/>
+
+  <!-- Head in graceful 3/4 side profile looking LEFT out the hallway -->
+  <path d="M64 60 C63 44 76 34 94 35 C112 36 122 49 120 67 C118 82 103 91 87 90 C74 89 67 80 65 72 L61 68 L64 63 Z" fill="url(#skinGrad)" stroke="#5c4338" stroke-width="2.3" stroke-linejoin="round"/>
+  <!-- Soft rosy cheek & calm lowered eye looking at phone -->
+  <ellipse cx="75" cy="73" rx="5.5" ry="3.2" fill="#ffa3bc" opacity="0.5"/>
+  <path d="M68 64 C71 66 75 66 78 64" fill="none" stroke="#422929" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M69 57 C72 55 76 55 79 56" fill="none" stroke="#4a2f2e" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M66 78 C68 79 71 79 73 78" fill="none" stroke="#b56a6f" stroke-width="1.6" stroke-linecap="round"/>
+
+  <!-- Main Hair Crown & Layered Strands flowing back -->
+  <path d="M64 56 C63 38 78 27 98 29 C119 31 131 48 130 74 C129 98 124 128 116 154 C107 148 103 136 104 116 C104 98 100 86 92 84 C88 76 86 64 81 56 C76 58 70 59 64 56 Z" fill="url(#hairGrad)" stroke="#3b2423" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- Cute loose cheek lock -->
+  <path d="M81 56 C79 68 80 82 86 92 C89 82 90 69 87 57 Z" fill="url(#hairGrad)" stroke="#3b2423" stroke-width="1.8"/>
+  <!-- Hair shine highlight arc -->
+  <path d="M84 40 C96 36 110 41 118 52" fill="none" stroke="#855e59" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+
+  <!-- Adorable Pastel Pink Ribbon Bow on back-side of hair -->
+  <g transform="translate(107, 56) rotate(18)">
+    <path d="M0 0 C-10 -9 -18 -5 -16 3 C-14 10 -5 8 0 2 Z" fill="#ff8db0" stroke="#5c4338" stroke-width="1.9"/>
+    <path d="M0 0 C10 -9 18 -5 16 3 C14 10 5 8 0 2 Z" fill="#ff8db0" stroke="#5c4338" stroke-width="1.9"/>
+    <path d="M-2 3 L-9 16 M2 3 L10 15" stroke="#ff8db0" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M-2 3 L-9 16 M2 3 L10 15" stroke="#5c4338" stroke-width="1.2" stroke-linecap="round"/>
+    <circle cx="0" cy="1" r="4" fill="#ffd4e3" stroke="#5c4338" stroke-width="1.8"/>
+  </g>
+</svg>

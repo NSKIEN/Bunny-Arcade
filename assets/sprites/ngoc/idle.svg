@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" width="180" height="140">
+  <!-- Ngọc: Idle lying-down / stretched loaf pose (facing RIGHT, feet/belly at y=126, head center ~(126, 82)) -->
+  <defs>
+    <linearGradient id="furWhite" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="68%" stop-color="#fbf7f3"/>
+      <stop offset="100%" stop-color="#ece2d9"/>
+    </linearGradient>
+    <linearGradient id="furShade" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5ede6"/>
+      <stop offset="100%" stop-color="#e3d5c9"/>
+    </linearGradient>
+    <linearGradient id="earPink" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbd2dc"/>
+      <stop offset="100%" stop-color="#f0a8ba"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft floor shadow -->
+  <ellipse cx="90" cy="126" rx="64" ry="10" fill="rgba(74, 55, 59, 0.16)"/>
+
+  <!-- Back/far long white-and-pink ear relaxed backward -->
+  <g transform="translate(106, 60) rotate(-26)">
+    <path d="M0 0 C-18 -14 -48 -18 -64 -8 C-70 -4 -68 5 -60 8 C-42 14 -16 10 0 4 Z" fill="url(#furShade)" stroke="#5c4338" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M-8 -1 C-22 -10 -46 -12 -58 -4 C-50 4 -24 6 -8 2 Z" fill="url(#earPink)" opacity="0.88"/>
+  </g>
+
+  <!-- Fluffy oval cotton tail tucked on left rump -->
+  <path d="M26 100 C15 95 14 112 24 118 C32 122 39 114 36 104 Z" fill="url(#furWhite)" stroke="#5c4338" stroke-width="2.4" stroke-linejoin="round"/>
+
+  <!-- Signature long plush New Zealand White body in cozy loaf/sploot -->
+  <path d="M32 118 C26 94 40 70 72 67 C94 65 114 70 130 82 C142 92 144 114 134 123 C112 128 52 128 32 118 Z" fill="url(#furWhite)" stroke="#5c4338" stroke-width="2.6" stroke-linejoin="round"/>
+
+  <!-- Rounded plush haunch contour & soft fur tufts -->
+  <path d="M38 117 C36 96 52 84 72 86 C86 88 92 104 86 121" fill="none" stroke="#d5c6ba" stroke-width="2" stroke-linecap="round"/>
+  <path d="M44 119 C48 113 58 112 68 117" fill="none" stroke="#e0d2c7" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Cozy beige-tinted hind foot peeking slightly under rump -->
+  <ellipse cx="44" cy="122" rx="14" ry="5.5" fill="#eee3d7" stroke="#5c4338" stroke-width="2.1"/>
+
+  <!-- Neat folded plush front paws stretched slightly forward -->
+  <path d="M126 113 C138 112 152 114 155 120 C157 125 146 127 132 126 C124 125 122 118 126 113 Z" fill="#f7f0e9" stroke="#5c4338" stroke-width="2.3" stroke-linejoin="round"/>
+  <path d="M144 124 L148 119 M150 124 L152 120" stroke="#8a7266" stroke-width="1.4" stroke-linecap="round"/>
+
+  <!-- Head resting comfortably (plush cheeks & gentle white slope) -->
+  <path d="M104 74 C108 58 128 56 142 66 C154 75 157 90 152 100 C145 109 124 110 110 102 C100 96 101 84 104 74 Z" fill="url(#furWhite)" stroke="#5c4338" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Fluffy cheek dewlap -->
+  <path d="M112 103 C122 112 138 112 145 105" fill="none" stroke="#d8cac0" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Near long pink-veined white ear (signature Ngọc long ear!) -->
+  <g transform="translate(112, 66) rotate(-14)">
+    <path d="M0 0 C-18 -12 -54 -14 -72 -2 C-78 3 -74 12 -64 14 C-44 18 -16 12 0 5 Z" fill="url(#furWhite)" stroke="#5c4338" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M-8 1 C-24 -7 -52 -8 -65 2 C-56 10 -24 11 -8 4 Z" fill="url(#earPink)"/>
+    <path d="M-20 2 Q-38 0 -54 3" fill="none" stroke="#e48ea4" stroke-width="1.2" opacity="0.6"/>
+  </g>
+
+  <!-- Real Ngọc ruby-pink albino eye, delicate pink nose & fine whiskers -->
+  <ellipse cx="135" cy="81" rx="4.4" ry="3.4" fill="#b85268" stroke="#5c4338" stroke-width="1.4"/>
+  <circle cx="136.5" cy="79.8" r="1.3" fill="#ffffff"/>
+  <path d="M151 92 C154 91 156 94 153 96 C151 97 148 95 151 92 Z" fill="#f39cb2"/>
+  <path d="M146 96 L160 93 M146 98 L161 99 M144 100 L157 104" stroke="#b8a59b" stroke-width="1.1" stroke-linecap="round"/>
+</svg>
