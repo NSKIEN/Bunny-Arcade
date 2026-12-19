@@ -1,9 +1,9 @@
 // Game 3: 🧩 Pikachu Ảnh Thỏ Ngọc (Classic Onet Connect using 125+ real photos of Ngọc!)
 
 const BOARD_SIZES = {
-  easy: { label: '🌱 6×6 (36 ô)', rows: 6, cols: 6, unique: 14 },
-  medium: { label: '🥕 6×8 (48 ô)', rows: 8, cols: 6, unique: 20 },
-  hard: { label: '🔥 8×10 (80 ô)', rows: 10, cols: 8, unique: 32 },
+  easy: { label: '🌱 4×6 (24 ô)', rows: 6, cols: 4 },
+  medium: { label: '🥕 6×6 (36 ô)', rows: 6, cols: 6 },
+  hard: { label: '🔥 6×10 (60 ô)', rows: 10, cols: 6 },
 };
 
 const DIRS = [
@@ -127,7 +127,6 @@ export function createPikachuNgocGame(container, ctx) {
         </div>
         <div class="onet-actions">
           <button class="btn btn-cream btn-sm" id="pk-btn-hint">💡 Gợi ý</button>
-          <button class="btn btn-soft btn-sm" id="pk-btn-shuffle">🔀 Xáo</button>
         </div>
       </div>
 
@@ -155,7 +154,6 @@ export function createPikachuNgocGame(container, ctx) {
   const stageEl = container.querySelector('#pk-stage');
   const gridEl = container.querySelector('#pk-grid');
   const btnHint = container.querySelector('#pk-btn-hint');
-  const btnShuffle = container.querySelector('#pk-btn-shuffle');
 
   const overlay = container.querySelector('#pk-overlay');
   const ovPhoto = container.querySelector('#pk-ov-photo');
@@ -166,11 +164,16 @@ export function createPikachuNgocGame(container, ctx) {
   const modePills = container.querySelector('#pk-mode-pills');
   const btnStart = container.querySelector('#pk-btn-start');
 
-  let currentTileSize = 48;
-  const GAP = 4;
+  let currentTileSize = 56;
+  let currentGap = 3;
+  let isTransposed = false;
+
+  function isMultiplayer() {
+    return net.isConnected() && mode !== 'solo';
+  }
 
   function isAuthority() {
-    return !net.isConnected() || net.isHost();
+    return !isMultiplayer() || net.isHost();
   }
 
   function renderSelectors() {
@@ -187,14 +190,14 @@ export function createPikachuNgocGame(container, ctx) {
         sound.pop();
         sizeKey = k;
         renderSelectors();
-        if (net.isConnected()) net.send('pk:cfg', { mode, sizeKey });
+        if (net.isConnected() && mode !== 'solo') net.send('pk:cfg', { mode, sizeKey });
       });
       sizePills.appendChild(b);
     });
 
     // Mode selector
     const modes = [
-      { id: 'solo', label: '🐰 1 Người', sub: 'Phá bảng tính giờ', enabled: true },
+      { id: 'solo', label: '🐰 1 Người', sub: 'Chơi riêng tính giờ', enabled: true },
       { id: 'coop', label: '💕 2P Co-op', sub: 'Cùng dọn chung bảng', enabled: conn },
       { id: 'versus', label: '🏆 2P Đua Tốc', sub: 'Ai nối nhiều cặp hơn', enabled: conn },
     ];
@@ -209,25 +212,25 @@ export function createPikachuNgocGame(container, ctx) {
         sound.pop();
         mode = m.id;
         renderSelectors();
-        if (net.isConnected()) net.send('pk:cfg', { mode, sizeKey });
+        if (net.isConnected() && mode !== 'solo') net.send('pk:cfg', { mode, sizeKey });
       });
       modePills.appendChild(b);
     });
 
-    btnStart.textContent = (conn && !net.isHost())
+    btnStart.textContent = (isMultiplayer() && !net.isHost())
       ? '⏳ Báo chủ phòng sẵn sàng!'
       : '▶ Bắt đầu nối ảnh Ngọc!';
   }
 
   function generateBoard(cfg) {
-    const { rows, cols, unique } = cfg;
+    const { rows, cols } = cfg;
     const totalPairs = (rows * cols) / 2;
-    const distinctCount = Math.min(unique, totalPairs, Math.max(1, photos.count()));
-    const sampled = photos.sampleDistinct(distinctCount, 'thumb');
+    // Strictly 1 unique photo per pair (never 4 identical tiles / 2 duplicate pairs)
+    const sampled = photos.sampleDistinct(totalPairs, 'thumb');
 
     const tileIds = [];
     for (let i = 0; i < totalPairs; i++) {
-      const pid = sampled[i % sampled.length].id;
+      const pid = sampled[i].id;
       tileIds.push(pid, pid);
     }
 
@@ -304,7 +307,7 @@ export function createPikachuNgocGame(container, ctx) {
       state = remoteState;
     } else {
       state = generateBoard(BOARD_SIZES[sizeKey]);
-      if (net.isConnected()) net.send('pk:start', state);
+      if (isMultiplayer()) net.send('pk:start', state);
     }
 
     running = true;
@@ -338,29 +341,40 @@ export function createPikachuNgocGame(container, ctx) {
     }
   }
 
-  function computeTileSize() {
-    if (!state) return 44;
+  function computeLayout() {
+    if (!state) return { tileSize: 56, gap: 3, vRows: 6, vCols: 6, transposed: false };
     const rect = stageEl.getBoundingClientRect();
-    const availW = Math.max(180, rect.width - 20);
-    const availH = Math.max(180, rect.height - 20);
-    // Reserve tiny outer margin for border path line
-    const pad = 16;
-    const maxW = Math.floor((availW - pad - (state.cols - 1) * GAP) / state.cols);
-    const maxH = Math.floor((availH - pad - (state.rows - 1) * GAP) / state.rows);
-    return Math.max(28, Math.min(82, maxW, maxH));
+    const availW = Math.max(180, rect.width - 10);
+    const availH = Math.max(180, rect.height - 10);
+
+    // Transpose board visually on landscape screens so tiles are maximally large on both PC & phone!
+    const transposed = availW > availH && state.rows > state.cols;
+    const vRows = transposed ? state.cols : state.rows;
+    const vCols = transposed ? state.rows : state.cols;
+    const gap = Math.max(vRows, vCols) >= 10 || Math.min(availW, availH) < 380 ? 2 : 4;
+
+    const maxW = Math.floor((availW - (vCols - 1) * gap) / vCols);
+    const maxH = Math.floor((availH - (vRows - 1) * gap) / vRows);
+    const tileSize = Math.max(32, Math.min(124, maxW, maxH));
+    return { tileSize, gap, vRows, vCols, transposed };
   }
 
   function renderBoard() {
     if (!state) return;
-    currentTileSize = computeTileSize();
+    const layout = computeLayout();
+    currentTileSize = layout.tileSize;
+    currentGap = layout.gap;
+    isTransposed = layout.transposed;
 
-    gridEl.style.gridTemplateColumns = `repeat(${state.cols}, ${currentTileSize}px)`;
-    gridEl.style.gridTemplateRows = `repeat(${state.rows}, ${currentTileSize}px)`;
-    gridEl.style.gap = `${GAP}px`;
+    gridEl.style.gridTemplateColumns = `repeat(${layout.vCols}, ${currentTileSize}px)`;
+    gridEl.style.gridTemplateRows = `repeat(${layout.vRows}, ${currentTileSize}px)`;
+    gridEl.style.gap = `${currentGap}px`;
     gridEl.innerHTML = '';
 
-    for (let r = 1; r <= state.rows; r++) {
-      for (let c = 1; c <= state.cols; c++) {
+    for (let vr = 1; vr <= layout.vRows; vr++) {
+      for (let vc = 1; vc <= layout.vCols; vc++) {
+        const r = isTransposed ? vc : vr;
+        const c = isTransposed ? vr : vc;
         const pid = state.grid[r][c];
         const btn = document.createElement('button');
         btn.className = 'onet-tile';
@@ -381,7 +395,7 @@ export function createPikachuNgocGame(container, ctx) {
           if (selected && selected.r === r && selected.c === c) {
             btn.classList.add('selected');
           }
-          if (peerSelected && peerSelected.r === r && peerSelected.c === c) {
+          if (isMultiplayer() && peerSelected && peerSelected.r === r && peerSelected.c === c) {
             btn.classList.add('peer-selected');
           }
           if (hintedPair && ((hintedPair.r1 === r && hintedPair.c1 === c) || (hintedPair.r2 === r && hintedPair.c2 === c))) {
@@ -404,10 +418,12 @@ export function createPikachuNgocGame(container, ctx) {
   }
 
   function cellCenterPx(r, c) {
-    // Map padded coords (0..rows+1, 0..cols+1) to pixel coordinates relative to gridEl
-    const step = currentTileSize + GAP;
-    const x = (c - 1) * step + currentTileSize / 2;
-    const y = (r - 1) * step + currentTileSize / 2;
+    // Map padded logical coords (0..rows+1, 0..cols+1) to visual pixel coords relative to gridEl
+    const vr = isTransposed ? c : r;
+    const vc = isTransposed ? r : c;
+    const step = currentTileSize + currentGap;
+    const x = (vc - 1) * step + currentTileSize / 2;
+    const y = (vr - 1) * step + currentTileSize / 2;
     return [x, y];
   }
 
@@ -454,7 +470,7 @@ export function createPikachuNgocGame(container, ctx) {
     if (selected && selected.r === r && selected.c === c) {
       sound.pop();
       selected = null;
-      if (net.isConnected()) net.send('pk:sel', { sel: null });
+      if (isMultiplayer()) net.send('pk:sel', { sel: null });
       renderBoard();
       return;
     }
@@ -462,7 +478,7 @@ export function createPikachuNgocGame(container, ctx) {
     if (!selected) {
       sound.pop();
       selected = { r, c };
-      if (net.isConnected()) net.send('pk:sel', { sel: selected });
+      if (isMultiplayer()) net.send('pk:sel', { sel: selected });
       renderBoard();
       return;
     }
@@ -473,7 +489,7 @@ export function createPikachuNgocGame(container, ctx) {
     const path = findConnectPath(state.grid, state.rows, state.cols, r1, c1, r, c);
 
     if (path) {
-      const who = net.role === 'guest' ? 'p2' : 'p1';
+      const who = isMultiplayer() && net.role === 'guest' ? 'p2' : 'p1';
       if (isAuthority()) {
         applyMatch(r1, c1, r, c, path, who);
       } else {
@@ -494,7 +510,7 @@ export function createPikachuNgocGame(container, ctx) {
         el2?.classList.remove('wrong');
       }, 260);
       selected = { r, c };
-      if (net.isConnected()) net.send('pk:sel', { sel: selected });
+      if (isMultiplayer()) net.send('pk:sel', { sel: selected });
       renderBoard();
     }
   }
@@ -538,7 +554,7 @@ export function createPikachuNgocGame(container, ctx) {
       didShuffle = true;
     }
 
-    if (net.isConnected() && isAuthority()) {
+    if (isMultiplayer() && isAuthority()) {
       net.send('pk:matched', {
         r1, c1, r2, c2, path, who,
         grid: didShuffle ? state.grid : null,
@@ -616,28 +632,18 @@ export function createPikachuNgocGame(container, ctx) {
       sound.pop();
       hintedPair = pair;
       renderBoard();
-    } else {
-      showToast('Không còn cặp nào nối được, bấm Xáo nhé!');
-    }
-  });
-
-  btnShuffle.addEventListener('click', () => {
-    if (!running || !state || state.ended) return;
-    sound.boing();
-    if (isAuthority()) {
+    } else if (isAuthority()) {
       shuffleRemainingGrid(state.grid, state.rows, state.cols);
       selected = null;
       hintedPair = null;
-      if (net.isConnected()) net.send('pk:shuffle', { grid: state.grid });
+      if (isMultiplayer()) net.send('pk:shuffle', { grid: state.grid });
       renderBoard();
-      showToast('🔀 Đã xáo lại bảng ảnh bé Ngọc!');
-    } else {
-      net.send('pk:req_shuffle', {});
+      showToast('🔀 Hết nước đi! Bé Ngọc tự xáo lại bài nha!');
     }
   });
 
   btnStart.addEventListener('click', () => {
-    if (net.isConnected() && !net.isHost()) {
+    if (isMultiplayer() && !net.isHost()) {
       net.send('pk:req_start', {});
       showToast('Đã báo chủ phòng sẵn sàng nối ảnh! 🧩');
       return;
@@ -655,23 +661,26 @@ export function createPikachuNgocGame(container, ctx) {
   return {
     onNetMessage(msg) {
       if (msg.type === 'pk:cfg') {
+        if (running && mode === 'solo') return;
         mode = msg.payload.mode;
         sizeKey = msg.payload.sizeKey;
         renderSelectors();
-      } else if (msg.type === 'pk:req_start' && net.isHost() && !running) {
+      } else if (msg.type === 'pk:req_start' && isMultiplayer() && net.isHost() && !running) {
         startGame(false);
       } else if (msg.type === 'pk:start') {
+        if (msg.payload?.mode === 'solo') return;
+        if (running && mode === 'solo') return;
         startGame(true, msg.payload);
-      } else if (msg.type === 'pk:sel') {
+      } else if (msg.type === 'pk:sel' && isMultiplayer()) {
         peerSelected = msg.payload?.sel || null;
         if (running) renderBoard();
-      } else if (msg.type === 'pk:try_match' && isAuthority() && state && !state.ended) {
+      } else if (msg.type === 'pk:try_match' && isMultiplayer() && isAuthority() && state && !state.ended) {
         const { r1, c1, r2, c2 } = msg.payload;
         const path = findConnectPath(state.grid, state.rows, state.cols, r1, c1, r2, c2);
         if (path) {
           applyMatch(r1, c1, r2, c2, path, 'p2');
         }
-      } else if (msg.type === 'pk:matched' && !isAuthority() && state) {
+      } else if (msg.type === 'pk:matched' && isMultiplayer() && !isAuthority() && state) {
         const p = msg.payload;
         state.grid[p.r1][p.c1] = null;
         state.grid[p.r2][p.c2] = null;
@@ -699,19 +708,12 @@ export function createPikachuNgocGame(container, ctx) {
         }, 280);
         updateHud();
         if (state.ended) finishGame();
-      } else if (msg.type === 'pk:req_shuffle' && isAuthority() && state && !state.ended) {
-        shuffleRemainingGrid(state.grid, state.rows, state.cols);
-        selected = null;
-        hintedPair = null;
-        net.send('pk:shuffle', { grid: state.grid });
-        renderBoard();
-        showToast('🔀 Người ấy vừa xáo lại bảng!');
-      } else if (msg.type === 'pk:shuffle' && !isAuthority() && state) {
+      } else if (msg.type === 'pk:shuffle' && isMultiplayer() && !isAuthority() && state) {
         state.grid = msg.payload.grid;
         selected = null;
         hintedPair = null;
         renderBoard();
-        showToast('🔀 Đã xáo lại bảng ảnh bé Ngọc!');
+        showToast('🔀 Hết nước đi! Bé Ngọc tự xáo lại bài nha!');
       }
     },
     destroy() {
