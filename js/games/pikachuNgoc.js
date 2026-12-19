@@ -1,9 +1,9 @@
 // Game 3: 🧩 Pikachu Ảnh Thỏ Ngọc (Classic Onet Connect using 125+ real photos of Ngọc!)
 
 const BOARD_SIZES = {
-  easy: { label: '🌱 4×6 (24 ô)', rows: 6, cols: 4, timeLimit: 120 },
-  medium: { label: '🥕 6×6 (36 ô)', rows: 6, cols: 6, timeLimit: 180 },
-  hard: { label: '🔥 6×10 (60 ô)', rows: 10, cols: 6, timeLimit: 300 },
+  easy: { label: '🌱 6×6 (36 ô)', rows: 6, cols: 6, soloTime: 90, coopTime: 60 },
+  medium: { label: '🥕 6×10 (60 ô)', rows: 10, cols: 6, soloTime: 165, coopTime: 105 },
+  hard: { label: '🔥 8×10 (80 ô)', rows: 10, cols: 8, soloTime: 225, coopTime: 150 },
 };
 
 const HINT_COOLDOWN_SEC = 15;
@@ -213,16 +213,23 @@ export function createPikachuNgocGame(container, ctx) {
     return !isMultiplayer() || net.isHost();
   }
 
+  function getTimeLimit(cfg, m = mode) {
+    if (m === 'versus') return 0;
+    return m === 'coop' ? cfg.coopTime : cfg.soloTime;
+  }
+
   function renderSelectors() {
     const conn = net.isConnected();
     if (!conn && mode !== 'solo') mode = 'solo';
 
-    // Size selector
+    // Size selector (shows Solo vs Co-op countdown clearly)
     sizePills.innerHTML = '';
     Object.entries(BOARD_SIZES).forEach(([k, info]) => {
       const b = document.createElement('button');
       b.className = `mode-chip ${sizeKey === k ? 'active' : ''}`;
-      b.innerHTML = `<span>${info.label}</span>`;
+      const lim = getTimeLimit(info, mode);
+      const sub = lim > 0 ? `⏳ ${formatTime(lim)}` : `${(info.rows * info.cols) / 2} cặp`;
+      b.innerHTML = `<span>${info.label}</span><small>${sub}</small>`;
       b.addEventListener('click', () => {
         sound.pop();
         sizeKey = k;
@@ -291,7 +298,8 @@ export function createPikachuNgocGame(container, ctx) {
   }
 
   function generateBoard(cfg) {
-    const { rows, cols, timeLimit } = cfg;
+    const { rows, cols } = cfg;
+    const timeLimit = getTimeLimit(cfg, mode);
     const totalPairs = (rows * cols) / 2;
     // Strictly 1 unique photo per pair (never 4 identical tiles / 2 duplicate pairs)
     const sampled = photos.sampleDistinct(totalPairs, 'thumb');
@@ -478,7 +486,7 @@ export function createPikachuNgocGame(container, ctx) {
     const transposed = availW > availH && state.rows > state.cols;
     const vRows = transposed ? state.cols : state.rows;
     const vCols = transposed ? state.rows : state.cols;
-    const gap = Math.max(vRows, vCols) >= 10 || Math.min(availW, availH) < 380 ? 3 : 4;
+    const gap = Math.max(vRows, vCols) >= 10 || Math.min(availW, availH) < 380 ? 2 : 4;
 
     const maxW = Math.floor((availW - (vCols - 1) * gap) / vCols);
     const maxH = Math.floor((availH - (vRows - 1) * gap) / vRows);
