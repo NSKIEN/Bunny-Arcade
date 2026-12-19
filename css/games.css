@@ -484,3 +484,19 @@
   50% { transform: scale(1.14); opacity: 0.9; }
   100% { transform: scale(0.3); opacity: 0; }
 }
+
+/* Phase 2 shared bottom controls & lavender HUD pill */
+.hud-pill.lavender {
+  background: #f2ebff;
+  border-color: #d9c6ff;
+  color: #6b4ba8;
+}
+
+.rn-controls {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}

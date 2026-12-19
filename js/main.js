@@ -6,6 +6,9 @@ import { emotes } from './emotes.js?v=8';
 import { createMischiefGame } from './games/mischief.js?v=6';
 import { createBathEscapeGame } from './games/bathEscape.js?v=9';
 import { createPikachuNgocGame } from './games/pikachuNgoc.js?v=11';
+import { createFeedCarrotGame } from './games/feedCarrot.js?v=1';
+import { createRescueNgocGame } from './games/rescueNgoc.js?v=1';
+import { createPipePathGame } from './games/pipePath.js?v=1';
 
 // Full 9-game roadmap catalog (Phase 1 = 3 playable games, Phases 2-3 previewed cleanly)
 const GAME_CATALOG = [
@@ -44,27 +47,30 @@ const GAME_CATALOG = [
     title: 'Đút Cà Rốt Cho Ngọc',
     emoji: '🥕',
     color: 'peach',
-    tags: ['Chặng 2', 'Canh thời điểm'],
+    tags: ['1-2 Người', 'Canh thời điểm', 'Vật lý nảy'],
     desc: 'Thả cà rốt từ trên cao lách qua mây, chong chóng, nấm nảy rơi trúng miệng bé Ngọc há to bên dưới!',
-    ready: false,
+    ready: true,
+    factory: createFeedCarrotGame,
   },
   {
     id: 'rescue-ngoc',
     title: 'Giải Cứu Bé Ngọc',
     emoji: '🕵️',
     color: 'lavender',
-    tags: ['Chặng 2', 'Lén lút Co-op'],
+    tags: ['1-2 Người', 'Lén lút Co-op', 'Đánh lạc hướng'],
     desc: 'Bé Ngọc bị nhốt trong lồng! Ném đồ đánh lạc hướng lính canh, lẻn vào mở lồng bế Ngọc tẩu thoát!',
-    ready: false,
+    ready: true,
+    factory: createRescueNgocGame,
   },
   {
     id: 'pipe-path',
     title: 'Nối Đường Cho Thỏ Đói',
     emoji: '🛤️',
     color: 'mint',
-    tags: ['Chặng 2', 'Giải đố vô tận'],
+    tags: ['1-2 Người', 'Giải đố vô tận', 'Xoay đường'],
     desc: 'Xoay các đoạn đường cỏ và cầu gỗ để dẫn bé Ngọc tới đĩa cà rốt trước khi bé đi vào ngõ cụt ăn vạ!',
-    ready: false,
+    ready: true,
+    factory: createPipePathGame,
   },
   {
     id: 'mochi-jar',
