@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!-- Cute 2D chibi Bé Ngọc bunny sprite (plush white, long pink-lined ears, ruby-pink eyes) -->
+  <ellipse cx="60" cy="102" rx="28" ry="9" fill="rgba(74, 55, 59, 0.18)"/>
+  <!-- Left & right long ears -->
+  <g transform="translate(46, 42) rotate(-14)">
+    <ellipse cx="0" cy="-16" rx="9" ry="23" fill="#ffffff" stroke="#5c4338" stroke-width="3"/>
+    <ellipse cx="0" cy="-15" rx="4.5" ry="15" fill="#f7b7c8"/>
+  </g>
+  <g transform="translate(74, 42) rotate(14)">
+    <ellipse cx="0" cy="-16" rx="9" ry="23" fill="#ffffff" stroke="#5c4338" stroke-width="3"/>
+    <ellipse cx="0" cy="-15" rx="4.5" ry="15" fill="#f7b7c8"/>
+  </g>
+  <!-- Round fluffy body -->
+  <ellipse cx="60" cy="80" rx="28" ry="22" fill="#fffdf9" stroke="#5c4338" stroke-width="3.2"/>
+  <!-- Round fluffy head -->
+  <circle cx="60" cy="60" r="24" fill="#ffffff" stroke="#5c4338" stroke-width="3.2"/>
+  <!-- Ruby-pink albino eyes -->
+  <circle cx="51" cy="58" r="3.6" fill="#b85268" stroke="#5c4338" stroke-width="1.4"/>
+  <circle cx="52.2" cy="56.8" r="1.2" fill="#ffffff"/>
+  <circle cx="69" cy="58" r="3.6" fill="#b85268" stroke="#5c4338" stroke-width="1.4"/>
+  <circle cx="70.2" cy="56.8" r="1.2" fill="#ffffff"/>
+  <!-- Blush & pink nose -->
+  <ellipse cx="43" cy="64" rx="4.5" ry="2.6" fill="#ffc4d6" opacity="0.85"/>
+  <ellipse cx="77" cy="64" rx="4.5" ry="2.6" fill="#ffc4d6" opacity="0.85"/>
+  <ellipse cx="60" cy="64" rx="3.4" ry="2.4" fill="#ff8fb3"/>
+  <path d="M55 69 Q60 73 65 69" fill="none" stroke="#5c4338" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Cute little front paws -->
+  <ellipse cx="48" cy="95" rx="7" ry="4.5" fill="#f8f2ec" stroke="#5c4338" stroke-width="2.4"/>
+  <ellipse cx="72" cy="95" rx="7" ry="4.5" fill="#f8f2ec" stroke="#5c4338" stroke-width="2.4"/>
+</svg>

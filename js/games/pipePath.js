@@ -153,8 +153,10 @@ export function createPipePathGame(container, ctx) {
   let tickTimer = null;
 
   const ngocMeta = photos.getRandom('medium');
-  let ngocImg = null;
-  photos.loadImageElement(ngocMeta.src).then((im) => { ngocImg = im; });
+  const sprNgoc = new Image();
+  sprNgoc.src = 'assets/sprites/rescue/ngoc_chibi.svg';
+  const sprDaiCarrot = new Image();
+  sprDaiCarrot.src = 'assets/sprites/dai/carrot_basket.svg';
 
   container.innerHTML = `
     <div class="mg-shell">
@@ -234,8 +236,9 @@ export function createPipePathGame(container, ctx) {
 
     const rows = state ? state.rows : 5;
     const cols = state ? state.cols : 5;
-    tileSize = Math.floor(Math.min((rect.width - 14) / cols, (rect.height - 14) / rows));
-    tileSize = Math.max(36, Math.min(86, tileSize));
+    // Fill maximum available screen space cleanly without leaving huge empty margins!
+    tileSize = Math.floor(Math.min((rect.width - 8) / cols, (rect.height - 8) / rows));
+    tileSize = Math.max(40, Math.min(160, tileSize));
     offsetX = Math.floor((rect.width - cols * tileSize) / 2);
     offsetY = Math.floor((rect.height - rows * tileSize) / 2);
   }
@@ -537,16 +540,21 @@ export function createPipePathGame(container, ctx) {
     g.arc(cx, cy, roadW * 0.42, 0, Math.PI * 2);
     g.fill();
 
-    // Start & Goal badges
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
+    // Goal sprite: Chị Đài cầm giỏ cà rốt 🥕🧺!
     if (tile.type === 'goal') {
-      g.fillStyle = 'rgba(255, 195, 110, 0.45)';
+      g.fillStyle = 'rgba(255, 200, 120, 0.35)';
       g.beginPath();
-      g.arc(cx, cy, tileSize * 0.36, 0, Math.PI * 2);
+      g.arc(cx, cy, tileSize * 0.42, 0, Math.PI * 2);
       g.fill();
-      g.font = `${Math.round(tileSize * 0.52)}px sans-serif`;
-      g.fillText('🥕', cx, cy + 1);
+      if (sprDaiCarrot.complete && sprDaiCarrot.naturalWidth > 0) {
+        const ds = tileSize * 0.9;
+        g.drawImage(sprDaiCarrot, cx - ds / 2, cy - ds / 2, ds, ds);
+      } else {
+        g.font = `${Math.round(tileSize * 0.52)}px sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText('🥕', cx, cy + 1);
+      }
     }
   }
 
@@ -567,31 +575,28 @@ export function createPipePathGame(container, ctx) {
       }
     }
 
-    // Draw Bé Ngọc on current position
+    // Draw Bé Ngọc 2D SVG sprite hopping along the path!
     const bx = (state.bunnyC + 0.5) * tileSize;
     const by = (state.bunnyR + 0.5) * tileSize;
-    const hop = state.phase === 'walking' ? Math.abs(Math.sin(state.walkProg * Math.PI)) * 8 : 0;
-    const br = tileSize * 0.34;
+    const hop = state.phase === 'walking' ? Math.abs(Math.sin(state.walkProg * Math.PI)) * 9 : 0;
+    const bs = tileSize * 0.84;
 
     g.save();
     g.translate(bx, by - hop);
-    g.beginPath();
-    g.arc(0, 0, br, 0, Math.PI * 2);
-    g.clip();
-    if (ngocImg) g.drawImage(ngocImg, -br, -br, br * 2, br * 2);
-    else { g.fillStyle = '#fff'; g.fillRect(-br, -br, br * 2, br * 2); }
+    if (sprNgoc.complete && sprNgoc.naturalWidth > 0) {
+      g.drawImage(sprNgoc, -bs / 2, -bs / 2, bs, bs);
+    } else {
+      g.fillStyle = '#fff';
+      g.beginPath();
+      g.arc(0, 0, tileSize * 0.32, 0, Math.PI * 2);
+      g.fill();
+    }
     g.restore();
-
-    g.strokeStyle = state.phase === 'pout' ? '#ff5c6c' : '#ff7aa2';
-    g.lineWidth = 3;
-    g.beginPath();
-    g.arc(bx, by - hop, br, 0, Math.PI * 2);
-    g.stroke();
 
     if (state.phase === 'pout') {
       g.font = `${Math.round(tileSize * 0.36)}px sans-serif`;
       g.textAlign = 'center';
-      g.fillText('😤', bx + br * 0.7, by - br * 0.7);
+      g.fillText('😤', bx + tileSize * 0.25, by - tileSize * 0.25);
     }
 
     // Floating texts

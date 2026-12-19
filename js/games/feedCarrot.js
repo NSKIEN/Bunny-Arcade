@@ -7,57 +7,92 @@ const CARROT_R = 13;
 
 const STAGE_LAYOUTS = [
   {
-    name: 'Vườn Mây Bồng Bềnh',
+    name: 'Màn 1 • Ván Nảy Tính Toán',
+    // Clean angled bounce boards (x1,y1 -> x2,y2) for deliberate bank shots!
+    boards: [
+      { x1: 42, y1: 185, x2: 132, y2: 235 },
+      { x1: 358, y1: 185, x2: 268, y2: 235 },
+    ],
     clouds: [
-      { x: 110, y: 170, r: 24 },
-      { x: 290, y: 170, r: 24 },
-      { x: 200, y: 265, r: 26 },
-      { x: 85, y: 345, r: 22 },
-      { x: 315, y: 345, r: 22 },
+      { x: 200, y: 175, r: 24, moveAmp: 58, moveSpd: 1.35 },
     ],
-    pinwheels: [
-      { x: 200, y: 165, r: 30, speed: 2.1 },
-    ],
+    pinwheels: [],
     mushrooms: [
-      { x: 140, y: 360, r: 22 },
-      { x: 260, y: 360, r: 22 },
+      { x: 125, y: 355, r: 22 },
+      { x: 275, y: 355, r: 22 },
     ],
   },
   {
-    name: 'Đồi Chong Chóng',
+    name: 'Màn 2 • Cổng Mây Nhịp Điệu',
+    boards: [
+      { x1: 50, y1: 300, x2: 135, y2: 345 },
+      { x1: 350, y1: 300, x2: 265, y2: 345 },
+    ],
     clouds: [
-      { x: 200, y: 145, r: 24 },
-      { x: 85, y: 240, r: 23 },
-      { x: 315, y: 240, r: 23 },
-      { x: 200, y: 345, r: 25 },
+      { x: 120, y: 195, r: 24, moveAmp: 46, moveSpd: 1.5 },
+      { x: 280, y: 195, r: 24, moveAmp: -46, moveSpd: 1.5 },
     ],
-    pinwheels: [
-      { x: 145, y: 255, r: 32, speed: 2.4 },
-      { x: 255, y: 255, r: 32, speed: -2.4 },
-    ],
+    pinwheels: [],
     mushrooms: [
-      { x: 95, y: 375, r: 23 },
-      { x: 305, y: 375, r: 23 },
+      { x: 200, y: 295, r: 22 },
     ],
   },
   {
-    name: 'Rừng Nấm Nảy',
+    name: 'Màn 3 • Cối Xay Chong Chóng',
+    boards: [
+      { x1: 36, y1: 240, x2: 112, y2: 292 },
+      { x1: 364, y1: 240, x2: 288, y2: 292 },
+    ],
     clouds: [
-      { x: 120, y: 160, r: 22 },
-      { x: 280, y: 160, r: 22 },
-      { x: 65, y: 280, r: 21 },
-      { x: 335, y: 280, r: 21 },
+      { x: 200, y: 145, r: 22, moveAmp: 70, moveSpd: 1.45 },
     ],
     pinwheels: [
-      { x: 200, y: 230, r: 34, speed: 2.8 },
+      { x: 200, y: 265, r: 30, speed: 1.75 },
     ],
     mushrooms: [
-      { x: 135, y: 305, r: 23 },
-      { x: 265, y: 305, r: 23 },
-      { x: 200, y: 375, r: 24 },
+      { x: 135, y: 375, r: 21 },
+      { x: 265, y: 375, r: 21 },
     ],
   },
 ];
+
+function getCloudPos(cl, elapsed) {
+  const amp = cl.moveAmp || 0;
+  const spd = cl.moveSpd || 0;
+  return {
+    x: cl.x + (amp ? Math.sin(elapsed * spd) * amp : 0),
+    y: cl.y,
+    r: cl.r,
+  };
+}
+
+function bounceOffSegment(c, b, bounceFactor = 0.86) {
+  const vx = b.x2 - b.x1;
+  const vy = b.y2 - b.y1;
+  const lenSq = vx * vx + vy * vy;
+  if (lenSq < 1) return false;
+  let t = ((c.x - b.x1) * vx + (c.y - b.y1) * vy) / lenSq;
+  t = Math.max(0, Math.min(1, t));
+  const px = b.x1 + t * vx;
+  const py = b.y1 + t * vy;
+  const dx = c.x - px;
+  const dy = c.y - py;
+  const dist = Math.hypot(dx, dy);
+  const minDist = CARROT_R + 6;
+  if (dist < minDist && dist > 0.01) {
+    const nx = dx / dist;
+    const ny = dy / dist;
+    c.x = px + nx * minDist;
+    c.y = py + ny * minDist;
+    const dot = c.vx * nx + c.vy * ny;
+    if (dot < 0) {
+      c.vx = (c.vx - (1 + bounceFactor) * dot * nx);
+      c.vy = (c.vy - (1 + bounceFactor) * dot * ny);
+      return true;
+    }
+  }
+  return false;
+}
 
 export function createFeedCarrotGame(container, ctx) {
   const { photos, sound, net, showToast, saveBest, awardSessionPoint } = ctx;
@@ -423,8 +458,17 @@ export function createFeedCarrotGame(container, ctx) {
         c.vx = -Math.abs(c.vx) * 0.72;
       }
 
-      // Clouds (gentle bounce)
-      for (const cl of layout.clouds) {
+      // Angled wooden bounce boards (100% deterministic bank shots!)
+      for (const b of (layout.boards || [])) {
+        if (bounceOffSegment(c, b, 0.88)) {
+          c.vrot = Math.sign(c.vx || 1) * 5;
+          sound.pop();
+        }
+      }
+
+      // Clouds (deterministic smooth bounce — no random jitter!)
+      for (const clRaw of layout.clouds) {
+        const cl = getCloudPos(clRaw, state.elapsed);
         const dx = c.x - cl.x;
         const dy = c.y - cl.y;
         const dist = Math.hypot(dx, dy);
@@ -436,9 +480,9 @@ export function createFeedCarrotGame(container, ctx) {
           c.y = cl.y + ny * minDist;
           const dot = c.vx * nx + c.vy * ny;
           if (dot < 0) {
-            c.vx = (c.vx - 1.7 * dot * nx) + (Math.random() - 0.5) * 18;
-            c.vy = (c.vy - 1.7 * dot * ny);
-            c.vrot = (Math.random() - 0.5) * 6;
+            c.vx = c.vx - 1.72 * dot * nx;
+            c.vy = c.vy - 1.72 * dot * ny;
+            c.vrot = nx * 5;
             sound.pop();
           }
         }
@@ -575,7 +619,7 @@ export function createFeedCarrotGame(container, ctx) {
     if (state) {
       const layout = STAGE_LAYOUTS[state.layoutIdx];
 
-      // Top dropper rail & aim guide
+      // Top dropper rail
       g.strokeStyle = 'rgba(255, 148, 77, 0.28)';
       g.lineWidth = 3;
       g.setLineDash([6, 6]);
@@ -583,11 +627,67 @@ export function createFeedCarrotGame(container, ctx) {
       g.moveTo(28, 42);
       g.lineTo(ARENA_W - 28, 42);
       g.stroke();
-      g.beginPath();
-      g.moveTo(aimX, 56);
-      g.lineTo(aimX, 130);
-      g.stroke();
       g.setLineDash([]);
+
+      // Deterministic Trajectory Preview Arc (shows exact drop & first bounce for calculation!)
+      if (state.myAmmo > 0 && !state.ended) {
+        const sim = { x: aimX, y: 52, vx: 0, vy: 35 };
+        let simT = state.elapsed;
+        const stepDt = 0.025;
+        let bounced = 0;
+        g.fillStyle = myOwnerTag() === 'em' ? 'rgba(255, 122, 162, 0.55)' : 'rgba(72, 156, 227, 0.55)';
+        for (let s = 0; s < 32; s++) {
+          simT += stepDt;
+          sim.vy += GRAVITY * stepDt;
+          sim.x += sim.vx * stepDt;
+          sim.y += sim.vy * stepDt;
+          if (sim.x < CARROT_R + 6) { sim.x = CARROT_R + 6; sim.vx = Math.abs(sim.vx) * 0.72; }
+          else if (sim.x > ARENA_W - CARROT_R - 6) { sim.x = ARENA_W - CARROT_R - 6; sim.vx = -Math.abs(sim.vx) * 0.72; }
+
+          for (const b of (layout.boards || [])) {
+            if (bounceOffSegment(sim, b, 0.88)) bounced++;
+          }
+          for (const clRaw of layout.clouds) {
+            const cl = getCloudPos(clRaw, simT);
+            const dx = sim.x - cl.x;
+            const dy = sim.y - cl.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < CARROT_R + cl.r && dist > 0.01) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              sim.x = cl.x + nx * (CARROT_R + cl.r);
+              sim.y = cl.y + ny * (CARROT_R + cl.r);
+              const dot = sim.vx * nx + sim.vy * ny;
+              if (dot < 0) {
+                sim.vx -= 1.72 * dot * nx;
+                sim.vy -= 1.72 * dot * ny;
+                bounced++;
+              }
+            }
+          }
+          for (const m of layout.mushrooms) {
+            const dx = sim.x - m.x;
+            const dy = sim.y - m.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < CARROT_R + m.r && dist > 0.01) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              sim.x = m.x + nx * (CARROT_R + m.r);
+              sim.y = m.y + ny * (CARROT_R + m.r);
+              sim.vx = nx * 215;
+              sim.vy = Math.min(-210, ny * 260);
+              bounced++;
+            }
+          }
+          if (s % 2 === 0 && sim.y < ARENA_H - 72) {
+            const dotR = Math.max(2, 4.2 - s * 0.07);
+            g.beginPath();
+            g.arc(sim.x, sim.y, dotR, 0, Math.PI * 2);
+            g.fill();
+          }
+          if (bounced >= 2 || sim.y >= ARENA_H - 72) break;
+        }
+      }
 
       // Aim carrot icon at top
       const myColor = myOwnerTag() === 'em' ? '#ff7aa2' : '#489ce3';
@@ -603,8 +703,28 @@ export function createFeedCarrotGame(container, ctx) {
       g.textBaseline = 'middle';
       g.fillText(state.myAmmo > 0 ? '🥕' : '✨', aimX, 43);
 
-      // Clouds
-      for (const cl of layout.clouds) {
+      // Angled wooden bounce boards
+      for (const b of (layout.boards || [])) {
+        g.save();
+        g.lineCap = 'round';
+        g.strokeStyle = '#8b5e3c';
+        g.lineWidth = 14;
+        g.beginPath();
+        g.moveTo(b.x1, b.y1);
+        g.lineTo(b.x2, b.y2);
+        g.stroke();
+        g.strokeStyle = '#f3c68f';
+        g.lineWidth = 8;
+        g.beginPath();
+        g.moveTo(b.x1, b.y1);
+        g.lineTo(b.x2, b.y2);
+        g.stroke();
+        g.restore();
+      }
+
+      // Clouds (moving or static)
+      for (const clRaw of layout.clouds) {
+        const cl = getCloudPos(clRaw, state.elapsed);
         g.save();
         g.translate(cl.x, cl.y);
         g.fillStyle = '#ffffff';

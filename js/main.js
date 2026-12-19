@@ -6,9 +6,9 @@ import { emotes } from './emotes.js?v=8';
 import { createMischiefGame } from './games/mischief.js?v=6';
 import { createBathEscapeGame } from './games/bathEscape.js?v=9';
 import { createPikachuNgocGame } from './games/pikachuNgoc.js?v=11';
-import { createFeedCarrotGame } from './games/feedCarrot.js?v=1';
-import { createRescueNgocGame } from './games/rescueNgoc.js?v=1';
-import { createPipePathGame } from './games/pipePath.js?v=1';
+import { createFeedCarrotGame } from './games/feedCarrot.js?v=2';
+import { createRescueNgocGame } from './games/rescueNgoc.js?v=2';
+import { createPipePathGame } from './games/pipePath.js?v=2';
 
 // Full 9-game roadmap catalog (Phase 1 = 3 playable games, Phases 2-3 previewed cleanly)
 const GAME_CATALOG = [

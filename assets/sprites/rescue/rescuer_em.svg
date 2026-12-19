@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!-- Cute chibi 🎀 Em rescuer (pink cardigan & ribbon, matching Chị Đài style) -->
+  <ellipse cx="60" cy="102" rx="26" ry="9" fill="rgba(74, 55, 59, 0.2)"/>
+  <!-- Pink cardigan body -->
+  <path d="M36 96 C36 72 44 62 60 62 C76 62 84 72 84 96 C72 101 48 101 36 96 Z" fill="#ff8db0" stroke="#5c4338" stroke-width="3.4" stroke-linejoin="round"/>
+  <path d="M52 64 L60 80 L68 64 Z" fill="#fffaf3" stroke="#5c4338" stroke-width="2.2"/>
+  <!-- Back hair -->
+  <circle cx="60" cy="48" r="28" fill="#472f2e" stroke="#3b2423" stroke-width="3.2"/>
+  <!-- Face -->
+  <circle cx="60" cy="50" r="22" fill="#fff0e3" stroke="#5c4338" stroke-width="3"/>
+  <!-- Bangs -->
+  <path d="M38 46 C40 28 52 24 62 24 C74 24 82 32 82 46 C75 39 68 38 60 42 C52 38 44 40 38 46 Z" fill="#472f2e" stroke="#3b2423" stroke-width="2.6" stroke-linejoin="round"/>
+  <!-- Cute eyes & blush -->
+  <circle cx="52" cy="53" r="3.2" fill="#4a373b"/>
+  <circle cx="68" cy="53" r="3.2" fill="#4a373b"/>
+  <circle cx="53" cy="51.8" r="1.1" fill="#fff"/>
+  <circle cx="69" cy="51.8" r="1.1" fill="#fff"/>
+  <ellipse cx="46" cy="58" rx="4" ry="2.2" fill="#ffb3cb" opacity="0.8"/>
+  <ellipse cx="74" cy="58" rx="4" ry="2.2" fill="#ffb3cb" opacity="0.8"/>
+  <path d="M56 60 Q60 64 64 60" fill="none" stroke="#5c4338" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Signature Pink Ribbon -->
+  <g transform="translate(42, 27) rotate(-22)">
+    <path d="M0 0 C-10 -8 -16 -2 -13 5 C-10 10 -3 7 0 2 Z" fill="#ff7aa2" stroke="#5c4338" stroke-width="2.2"/>
+    <path d="M0 0 C10 -8 16 -2 13 5 C10 10 3 7 0 2 Z" fill="#ff7aa2" stroke="#5c4338" stroke-width="2.2"/>
+    <circle cx="0" cy="2" r="3.5" fill="#ffd4e3" stroke="#5c4338" stroke-width="1.8"/>
+  </g>
+</svg>
