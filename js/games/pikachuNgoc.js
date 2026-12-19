@@ -114,6 +114,7 @@ export function createPikachuNgocGame(container, ctx) {
   let hintedPair = null;    // { r1, c1, r2, c2 }
   let activeLine = null;    // array of [r, c]
   let lineTimeout = null;
+  const pendingMatches = new Map(); // key -> { r1, c1, r2, c2, id1, id2 } for 0ms optimistic client matching
 
   const coverPic = photos.getRandom('medium');
 
@@ -164,9 +165,18 @@ export function createPikachuNgocGame(container, ctx) {
   const modePills = container.querySelector('#pk-mode-pills');
   const btnStart = container.querySelector('#pk-btn-start');
 
-  let currentTileSize = 56;
+  let currentTileW = 56;
+  let currentTileH = 56;
+  let currentVRows = 6;
+  let currentVCols = 6;
   let currentGap = 3;
   let isTransposed = false;
+
+  function matchKey(r1, c1, r2, c2) {
+    return (r1 < r2 || (r1 === r2 && c1 < c2))
+      ? `${r1},${c1}-${r2},${c2}`
+      : `${r2},${c2}-${r1},${c1}`;
+  }
 
   function isMultiplayer() {
     return net.isConnected() && mode !== 'solo';
@@ -300,6 +310,7 @@ export function createPikachuNgocGame(container, ctx) {
     peerSelected = null;
     hintedPair = null;
     activeLine = null;
+    pendingMatches.clear();
 
     if (fromRemote && remoteState) {
       mode = remoteState.mode;
@@ -342,32 +353,43 @@ export function createPikachuNgocGame(container, ctx) {
   }
 
   function computeLayout() {
-    if (!state) return { tileSize: 56, gap: 3, vRows: 6, vCols: 6, transposed: false };
+    if (!state) return { tileW: 56, tileH: 56, gap: 3, vRows: 6, vCols: 6, transposed: false };
     const rect = stageEl.getBoundingClientRect();
-    const availW = Math.max(180, rect.width - 10);
-    const availH = Math.max(180, rect.height - 10);
+    // Reserve 19px gutter on each side so outer connecting lines (-11px..grid+11px) NEVER clip!
+    const availW = Math.max(160, rect.width - 38);
+    const availH = Math.max(160, rect.height - 38);
 
-    // Transpose board visually on landscape screens so tiles are maximally large on both PC & phone!
+    // Transpose board visually on landscape screens so tiles fit naturally on both PC & phone
     const transposed = availW > availH && state.rows > state.cols;
     const vRows = transposed ? state.cols : state.rows;
     const vCols = transposed ? state.rows : state.cols;
-    const gap = Math.max(vRows, vCols) >= 10 || Math.min(availW, availH) < 380 ? 2 : 4;
+    const gap = Math.max(vRows, vCols) >= 10 || Math.min(availW, availH) < 380 ? 3 : 4;
 
     const maxW = Math.floor((availW - (vCols - 1) * gap) / vCols);
     const maxH = Math.floor((availH - (vRows - 1) * gap) / vRows);
-    const tileSize = Math.max(32, Math.min(124, maxW, maxH));
-    return { tileSize, gap, vRows, vCols, transposed };
+
+    // Allow rectangular tiles (up to 1.32 ratio) to fill the rectangular frame cleanly without huge empty gaps
+    let tileW = Math.max(28, Math.min(130, maxW));
+    let tileH = Math.max(28, Math.min(130, maxH));
+    const MAX_RATIO = 1.32;
+    if (tileH > tileW * MAX_RATIO) tileH = Math.floor(tileW * MAX_RATIO);
+    if (tileW > tileH * MAX_RATIO) tileW = Math.floor(tileH * MAX_RATIO);
+
+    return { tileW, tileH, gap, vRows, vCols, transposed };
   }
 
   function renderBoard() {
     if (!state) return;
     const layout = computeLayout();
-    currentTileSize = layout.tileSize;
+    currentTileW = layout.tileW;
+    currentTileH = layout.tileH;
+    currentVRows = layout.vRows;
+    currentVCols = layout.vCols;
     currentGap = layout.gap;
     isTransposed = layout.transposed;
 
-    gridEl.style.gridTemplateColumns = `repeat(${layout.vCols}, ${currentTileSize}px)`;
-    gridEl.style.gridTemplateRows = `repeat(${layout.vRows}, ${currentTileSize}px)`;
+    gridEl.style.gridTemplateColumns = `repeat(${layout.vCols}, ${currentTileW}px)`;
+    gridEl.style.gridTemplateRows = `repeat(${layout.vRows}, ${currentTileH}px)`;
     gridEl.style.gap = `${currentGap}px`;
     gridEl.innerHTML = '';
 
@@ -380,8 +402,8 @@ export function createPikachuNgocGame(container, ctx) {
         btn.className = 'onet-tile';
         btn.dataset.r = String(r);
         btn.dataset.c = String(c);
-        btn.style.width = `${currentTileSize}px`;
-        btn.style.height = `${currentTileSize}px`;
+        btn.style.width = `${currentTileW}px`;
+        btn.style.height = `${currentTileH}px`;
 
         if (!pid) {
           btn.classList.add('empty');
@@ -418,12 +440,24 @@ export function createPikachuNgocGame(container, ctx) {
   }
 
   function cellCenterPx(r, c) {
-    // Map padded logical coords (0..rows+1, 0..cols+1) to visual pixel coords relative to gridEl
+    // Map padded logical coords (0..rows+1, 0..cols+1) to visual pixel coords inside the reserved border gutter
     const vr = isTransposed ? c : r;
     const vc = isTransposed ? r : c;
-    const step = currentTileSize + currentGap;
-    const x = (vc - 1) * step + currentTileSize / 2;
-    const y = (vr - 1) * step + currentTileSize / 2;
+    const stepX = currentTileW + currentGap;
+    const stepY = currentTileH + currentGap;
+    const gridW = currentVCols * currentTileW + (currentVCols - 1) * currentGap;
+    const gridH = currentVRows * currentTileH + (currentVRows - 1) * currentGap;
+
+    let x;
+    if (vc <= 0) x = -11;
+    else if (vc > currentVCols) x = gridW + 11;
+    else x = (vc - 1) * stepX + currentTileW / 2;
+
+    let y;
+    if (vr <= 0) y = -11;
+    else if (vr > currentVRows) y = gridH + 11;
+    else y = (vr - 1) * stepY + currentTileH / 2;
+
     return [x, y];
   }
 
@@ -493,10 +527,32 @@ export function createPikachuNgocGame(container, ctx) {
       if (isAuthority()) {
         applyMatch(r1, c1, r, c, path, who);
       } else {
-        // Optimistically clear locally and inform Host
-        net.send('pk:try_match', { r1, c1, r2: r, c2: c });
+        // True 0ms optimistic local execution on Client (feels identical to Host!)
+        const id1 = state.grid[r1][c1];
+        const id2 = state.grid[r][c];
+        const key = matchKey(r1, c1, r, c);
+        pendingMatches.set(key, { r1, c1, r2: r, c2: c, id1, id2 });
+
+        state.grid[r1][c1] = null;
+        state.grid[r][c] = null;
+        state.pairsLeft = Math.max(0, state.pairsLeft - 1);
+        state.p2Pairs++;
+        state.combo++;
         selected = null;
-        net.send('pk:sel', { sel: null });
+        hintedPair = null;
+
+        sound.match(state.combo);
+        activeLine = path;
+        clearTimeout(lineTimeout);
+        renderBoard();
+        updateHud();
+        lineTimeout = setTimeout(() => {
+          activeLine = null;
+          gridEl.querySelector('.onet-line-svg')?.remove();
+        }, 280);
+
+        net.sendReliable('pk:try_match', { r1, c1, r2: r, c2: c });
+        net.sendFast('pk:sel', { sel: null });
       }
     } else {
       // Mismatch or blocked path — switch selection or shake!
@@ -679,15 +735,52 @@ export function createPikachuNgocGame(container, ctx) {
         const path = findConnectPath(state.grid, state.rows, state.cols, r1, c1, r2, c2);
         if (path) {
           applyMatch(r1, c1, r2, c2, path, 'p2');
+        } else {
+          // Rare race condition (Host already cleared one of these tiles): sync authoritative cells back to Client
+          net.sendReliable('pk:reject_match', {
+            r1, c1, r2, c2,
+            v1: state.grid[r1]?.[c1] ?? null,
+            v2: state.grid[r2]?.[c2] ?? null,
+            pairsLeft: state.pairsLeft,
+            p1Pairs: state.p1Pairs,
+            p2Pairs: state.p2Pairs,
+          });
         }
+      } else if (msg.type === 'pk:reject_match' && isMultiplayer() && !isAuthority() && state) {
+        const p = msg.payload;
+        const key = matchKey(p.r1, p.c1, p.r2, p.c2);
+        pendingMatches.delete(key);
+        if (state.grid[p.r1]) state.grid[p.r1][p.c1] = p.v1;
+        if (state.grid[p.r2]) state.grid[p.r2][p.c2] = p.v2;
+        state.pairsLeft = p.pairsLeft;
+        state.p1Pairs = p.p1Pairs;
+        state.p2Pairs = p.p2Pairs;
+        renderBoard();
+        updateHud();
       } else if (msg.type === 'pk:matched' && isMultiplayer() && !isAuthority() && state) {
         const p = msg.payload;
+        const key = matchKey(p.r1, p.c1, p.r2, p.c2);
+        const wasOptimistic = pendingMatches.delete(key);
+
         state.grid[p.r1][p.c1] = null;
         state.grid[p.r2][p.c2] = null;
         state.pairsLeft = p.pairsLeft;
         state.p1Pairs = p.p1Pairs;
         state.p2Pairs = p.p2Pairs;
         state.ended = p.ended;
+
+        if (wasOptimistic) {
+          // Client already animated & played sound at 0ms — just handle deadlock shuffle or game end
+          if (p.grid) {
+            state.grid = p.grid;
+            showToast('🔀 Hết nước đi! Bé Ngọc tự xáo lại bài nha!');
+            renderBoard();
+          }
+          updateHud();
+          if (state.ended) finishGame();
+          return;
+        }
+
         state.combo++;
         if (selected && ((selected.r === p.r1 && selected.c === p.c1) || (selected.r === p.r2 && selected.c === p.c2))) {
           selected = null;
