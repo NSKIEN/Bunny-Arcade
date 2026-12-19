@@ -1,5 +1,5 @@
 import { photos } from './photos.js?v=4';
-import { net } from './network.js?v=7';
+import { net } from './network.js?v=8';
 import { sound } from './sound.js';
 
 const EMOTE_CAPTIONS = [

@@ -1,4 +1,5 @@
-// Serverless 2-Device Multiplayer over MQTT-over-WSS (works across any Wi-Fi, 4G/5G & NAT/CGNAT)
+// Serverless 2-Device Multiplayer: MQTT-over-WSS (guaranteed across any Wi-Fi/4G/5G NAT)
+// + Automatic silent WebRTC DataChannel upgrade for ultra-low-latency real-time gameplay!
 
 const TOPIC_PREFIX = 'ngoc-bunny-arcade/v2/room/';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -6,6 +7,13 @@ const BROKERS = [
   'wss://broker.emqx.io:8084/mqtt',
   'wss://broker.hivemq.com:8884/mqtt',
 ];
+const RTC_CONFIG = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+  ],
+};
 
 function makeCode() {
   let code = '';
@@ -17,6 +25,20 @@ function makeCode() {
 
 function makeClientId() {
   return `ngoc_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
+}
+
+function isCriticalType(type) {
+  return (
+    type.startsWith('hub:') ||
+    type.endsWith(':start') ||
+    type.endsWith(':end') ||
+    type.endsWith(':mode') ||
+    type.endsWith(':cfg') ||
+    type.endsWith(':matched') ||
+    type.endsWith(':shuffle') ||
+    type.endsWith(':request_start') ||
+    type.endsWith(':req_start')
+  );
 }
 
 class NetworkManager {
@@ -38,6 +60,11 @@ class NetworkManager {
     this._joinResolve = null;
     this._joinReject = null;
 
+    // Optional direct WebRTC DataChannel for low-latency real-time updates
+    this.pc = null;
+    this.dc = null;
+    this._pendingIce = [];
+
     window.addEventListener('beforeunload', () => {
       if (this.client && this.client.connected && this.roomTopic) {
         try {
@@ -57,7 +84,7 @@ class NetworkManager {
     this.peerName = clean === 'Anh' ? 'Em' : 'Anh';
     localStorage.setItem('ngoc_player_persona', clean);
     if (this.isConnected()) {
-      this.send('sys:hello', { name: this.playerName, role: this.role });
+      this.sendReliable('sys:hello', { name: this.playerName, role: this.role });
     }
     this._emitState();
   }
@@ -72,6 +99,10 @@ class NetworkManager {
 
   isConnected() {
     return this.status === 'connected' && Boolean(this.client && this.client.connected && this.peerId);
+  }
+
+  isP2PActive() {
+    return Boolean(this.dc && this.dc.readyState === 'open');
   }
 
   isHost() {
@@ -96,6 +127,7 @@ class NetworkManager {
       playerName: this.playerName,
       peerName: this.peerName,
       connected: this.isConnected(),
+      p2p: this.isP2PActive(),
     };
     this.stateListeners.forEach((fn) => fn(snapshot));
   }
@@ -112,6 +144,128 @@ class NetworkManager {
       }
       await new Promise((r) => setTimeout(r, 150));
     }
+  }
+
+  _closeP2P() {
+    this._pendingIce = [];
+    if (this.dc) {
+      try { this.dc.close(); } catch {}
+      this.dc = null;
+    }
+    if (this.pc) {
+      try { this.pc.close(); } catch {}
+      this.pc = null;
+    }
+  }
+
+  _setupDataChannel(dc) {
+    this.dc = dc;
+    dc.onopen = () => {
+      this._emitState();
+    };
+    dc.onclose = () => {
+      if (this.dc === dc) this.dc = null;
+      this._emitState();
+    };
+    dc.onerror = () => {
+      if (this.dc === dc) this.dc = null;
+    };
+    dc.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg && typeof msg === 'object' && msg.type) {
+          this._emitMsg({ type: msg.type, payload: msg.payload || {} });
+        }
+      } catch {}
+    };
+  }
+
+  async _startP2PHost() {
+    if (typeof window.RTCPeerConnection === 'undefined') return;
+    this._closeP2P();
+    try {
+      const pc = new window.RTCPeerConnection(RTC_CONFIG);
+      this.pc = pc;
+
+      const dc = pc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 });
+      this._setupDataChannel(dc);
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate && this.peerId) {
+          this._rawPublish('sys:rtc_ice', { to: this.peerId, candidate: e.candidate }, 0);
+        }
+      };
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+          if (this.pc === pc) this._closeP2P();
+        }
+      };
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      this._rawPublish('sys:rtc_offer', { to: this.peerId, sdp: pc.localDescription }, 1);
+    } catch {
+      this._closeP2P();
+    }
+  }
+
+  async _handleRtcOffer(from, sdp) {
+    if (typeof window.RTCPeerConnection === 'undefined' || !sdp) return;
+    this._closeP2P();
+    try {
+      const pc = new window.RTCPeerConnection(RTC_CONFIG);
+      this.pc = pc;
+
+      pc.ondatachannel = (ev) => {
+        this._setupDataChannel(ev.channel);
+      };
+      pc.onicecandidate = (e) => {
+        if (e.candidate) {
+          this._rawPublish('sys:rtc_ice', { to: from, candidate: e.candidate }, 0);
+        }
+      };
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+          if (this.pc === pc) this._closeP2P();
+        }
+      };
+
+      await pc.setRemoteDescription(new window.RTCSessionDescription(sdp));
+      for (const c of this._pendingIce) {
+        try { await pc.addIceCandidate(new window.RTCIceCandidate(c)); } catch {}
+      }
+      this._pendingIce = [];
+
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      this._rawPublish('sys:rtc_answer', { to: from, sdp: pc.localDescription }, 1);
+    } catch {
+      this._closeP2P();
+    }
+  }
+
+  async _handleRtcAnswer(sdp) {
+    if (!this.pc || !sdp) return;
+    try {
+      await this.pc.setRemoteDescription(new window.RTCSessionDescription(sdp));
+      for (const c of this._pendingIce) {
+        try { await this.pc.addIceCandidate(new window.RTCIceCandidate(c)); } catch {}
+      }
+      this._pendingIce = [];
+    } catch {
+      this._closeP2P();
+    }
+  }
+
+  async _handleRtcIce(candidate) {
+    if (!candidate) return;
+    if (!this.pc || !this.pc.remoteDescription) {
+      this._pendingIce.push(candidate);
+      return;
+    }
+    try {
+      await this.pc.addIceCandidate(new window.RTCIceCandidate(candidate));
+    } catch {}
   }
 
   _connectBroker(topic) {
@@ -150,7 +304,7 @@ class NetworkManager {
         client.once('connect', () => {
           clearTimeout(failTimer);
           if (settled) return;
-          client.subscribe(topic, { qos: 0 }, (err) => {
+          client.subscribe(topic, { qos: 1 }, (err) => {
             if (settled) return;
             settled = true;
             if (err) {
@@ -193,15 +347,17 @@ class NetworkManager {
       // Host handles incoming guest join request
       if (type === 'sys:join_req' && this.role === 'host') {
         if (this.peerId && this.peerId !== from) {
-          this._rawPublish('sys:room_full', { to: from });
+          this._rawPublish('sys:room_full', { to: from }, 1);
           return;
         }
         this.peerId = from;
         this.status = 'connected';
         this.peerName = this.playerName === 'Anh' ? 'Em' : 'Anh';
-        this._rawPublish('sys:join_ack', { to: from, name: this.playerName });
-        this._rawPublish('sys:hello', { name: this.playerName, role: 'host' });
+        this._rawPublish('sys:join_ack', { to: from, name: this.playerName }, 1);
+        this._rawPublish('sys:hello', { name: this.playerName, role: 'host' }, 1);
         this._emitState();
+        // Silently attempt direct WebRTC P2P upgrade in background
+        this._startP2PHost();
         return;
       }
 
@@ -214,7 +370,7 @@ class NetworkManager {
         this.peerName = hostName;
         this.playerName = hostName === 'Anh' ? 'Em' : 'Anh';
         localStorage.setItem('ngoc_player_persona', this.playerName);
-        this._rawPublish('sys:hello', { name: this.playerName, role: 'guest' });
+        this._rawPublish('sys:hello', { name: this.playerName, role: 'guest' }, 1);
         this._emitState();
         if (this._joinResolve) {
           const res = this._joinResolve;
@@ -233,8 +389,23 @@ class NetworkManager {
         return;
       }
 
+      // Background WebRTC P2P signaling
+      if (type === 'sys:rtc_offer' && payload.to === this.clientId) {
+        this._handleRtcOffer(from, payload.sdp);
+        return;
+      }
+      if (type === 'sys:rtc_answer' && payload.to === this.clientId) {
+        this._handleRtcAnswer(payload.sdp);
+        return;
+      }
+      if (type === 'sys:rtc_ice' && payload.to === this.clientId) {
+        this._handleRtcIce(payload.candidate);
+        return;
+      }
+
       // Peer left or disconnected (LWT)
       if (type === 'sys:leave' && from === this.peerId) {
+        this._closeP2P();
         this.peerId = null;
         if (this.role === 'host') {
           this.status = 'waiting';
@@ -267,6 +438,7 @@ class NetworkManager {
 
     client.on('close', () => {
       if (this.client !== client) return;
+      this._closeP2P();
       if (this.status === 'connected') {
         this.peerId = null;
         this.role = 'solo';
@@ -279,13 +451,13 @@ class NetworkManager {
     });
   }
 
-  _rawPublish(type, payload = {}) {
+  _rawPublish(type, payload = {}, qos = 0) {
     if (this.client && this.client.connected && this.roomTopic) {
       try {
         this.client.publish(
           this.roomTopic,
           JSON.stringify({ from: this.clientId, type, payload }),
-          { qos: 0 }
+          { qos }
         );
         return true;
       } catch (e) {
@@ -365,7 +537,7 @@ class NetworkManager {
       this._joinReject = reject;
 
       const sendReq = () => {
-        this._rawPublish('sys:join_req', { name: this.playerName });
+        this._rawPublish('sys:join_req', { name: this.playerName }, 0);
       };
       sendReq();
       this._joinRetryTimer = setInterval(sendReq, 1200);
@@ -383,15 +555,34 @@ class NetworkManager {
     });
   }
 
+  // Ultra-low-latency channel: uses direct WebRTC DataChannel if available, else MQTT QoS 0
+  sendFast(type, payload = {}) {
+    if (!this.isConnected()) return false;
+    if (this.dc && this.dc.readyState === 'open') {
+      try {
+        this.dc.send(JSON.stringify({ type, payload }));
+        return true;
+      } catch {}
+    }
+    return this._rawPublish(type, payload, 0);
+  }
+
+  // Guaranteed delivery channel: MQTT QoS 1 (never dropped on game start/end/events)
+  sendReliable(type, payload = {}) {
+    if (!this.isConnected()) return false;
+    return this._rawPublish(type, payload, 1);
+  }
+
   send(type, payload = {}) {
     if (!this.isConnected()) return false;
-    return this._rawPublish(type, payload);
+    return this._rawPublish(type, payload, isCriticalType(type) ? 1 : 0);
   }
 
   disconnect(emit = true) {
     this._clearJoinTimers();
     this._joinResolve = null;
     this._joinReject = null;
+    this._closeP2P();
 
     if (this.client) {
       const old = this.client;

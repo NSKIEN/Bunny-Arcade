@@ -97,11 +97,15 @@ export function createBathEscapeGame(container, ctx) {
   let particles = [];
   let floatTexts = [];
   let syncAccum = 0;
+  let hostPosAccum = 0;
   let guestSendAccum = 0;
+  let lastSentHostX = null;
+  let lastSentHostY = null;
   let lastSentGuestX = null;
   let lastSentGuestY = null;
   let prevLocalX = null;
   let prevLocalY = null;
+  let endRetryTimer = null;
 
   // Smooth remote bunny interpolation target (used on Host for P2 and on Guest for P1)
   let remoteTarget = null; // { x, y, vx, vy, ts }
@@ -160,25 +164,27 @@ export function createBathEscapeGame(container, ctx) {
     const rp = state.players[remoteIdx];
     if (!rp || rp.trapped) return;
 
-    // Gentle dead-reckoning capped at 65ms to compensate for network transit latency
-    const age = Math.min(0.065, Math.max(0, (performance.now() - remoteTarget.ts) / 1000));
+    // Adaptive dead-reckoning: short lead on P2P (~30ms), slightly wider on MQTT (~80ms)
+    const maxLead = net.isP2PActive() ? 0.035 : 0.085;
+    const age = Math.min(maxLead, Math.max(0, (performance.now() - remoteTarget.ts) / 1000));
     const predX = clamp(remoteTarget.x + remoteTarget.vx * age, BUNNY_R + 4, ARENA_W - BUNNY_R - 4);
     const predY = clamp(remoteTarget.y + remoteTarget.vy * age, BUNNY_R + 4, ARENA_H - BUNNY_R - 4);
 
     // Frame-rate independent exponential smoothing (snappy yet buttery at 60fps)
     const dist = Math.hypot(predX - rp.x, predY - rp.y);
-    if (dist > 140) {
+    if (dist > 160) {
       rp.x = predX;
       rp.y = predY;
     } else {
-      const alpha = 1 - Math.exp(-20 * dt);
+      const rate = net.isP2PActive() ? 24 : 16;
+      const alpha = 1 - Math.exp(-rate * dt);
       rp.x += (predX - rp.x) * alpha;
       rp.y += (predY - rp.y) * alpha;
     }
   }
 
   function stepGuestVisuals(dt) {
-    if (!state) return;
+    if (!state || state.ended) return;
     state.elapsed += dt;
     if (state.carrot) state.carrot.pulse += dt * 5;
 
@@ -187,7 +193,10 @@ export function createBathEscapeGame(container, ctx) {
     });
 
     for (let i = state.warnings.length - 1; i >= 0; i--) {
-      state.warnings[i].timer = Math.max(0, state.warnings[i].timer - dt);
+      state.warnings[i].timer -= dt;
+      if (state.warnings[i].timer <= 0) {
+        state.warnings.splice(i, 1);
+      }
     }
 
     for (let i = state.hazards.length - 1; i >= 0; i--) {
@@ -213,6 +222,10 @@ export function createBathEscapeGame(container, ctx) {
           h.vy *= -1;
           h.bounced = true;
         }
+      }
+
+      if (h.x < -70 || h.x > ARENA_W + 70 || h.y < -70 || h.y > ARENA_H + 70) {
+        state.hazards.splice(i, 1);
       }
     }
   }
@@ -321,16 +334,24 @@ export function createBathEscapeGame(container, ctx) {
     particles = [];
     floatTexts = [];
     syncAccum = 0;
+    hostPosAccum = 0;
     guestSendAccum = 0;
+    lastSentHostX = null;
+    lastSentHostY = null;
     lastSentGuestX = null;
     lastSentGuestY = null;
     prevLocalX = null;
     prevLocalY = null;
     remoteTarget = null;
+    if (endRetryTimer) {
+      clearTimeout(endRetryTimer);
+      endRetryTimer = null;
+    }
 
     if (fromRemote && remoteInit) {
       mode = remoteInit.mode;
       state = remoteInit;
+      state.ended = false;
       if (state.players[0]) {
         remoteTarget = { x: state.players[0].x, y: state.players[0].y, vx: 0, vy: 0, ts: performance.now() };
       }
@@ -339,7 +360,7 @@ export function createBathEscapeGame(container, ctx) {
       if (state.players[1]) {
         remoteTarget = { x: state.players[1].x, y: state.players[1].y, vx: 0, vy: 0, ts: performance.now() };
       }
-      if (net.isConnected()) net.send('be:start', buildCompactSnap(state));
+      if (net.isConnected()) net.sendReliable('be:start', buildCompactSnap(state));
     }
 
     running = true;
@@ -359,11 +380,17 @@ export function createBathEscapeGame(container, ctx) {
     else if (side === 2) { x = pad + Math.random() * (ARENA_W - pad * 2); y = 14; }
     else { x = pad + Math.random() * (ARENA_W - pad * 2); y = ARENA_H - 14; }
 
-    state.warnings.push({
+    const w = {
       id: state.nextId++,
       x, y, side, typeIdx,
       timer: 0.58,
-    });
+    };
+    state.warnings.push(w);
+    if (net.isConnected()) {
+      net.sendFast('be:warn', {
+        id: w.id, x: r1(w.x), y: r1(w.y), side: w.side, typeIdx: w.typeIdx, timer: 0.58,
+      });
+    }
   }
 
   function promoteWarningToHazard(w) {
@@ -379,7 +406,7 @@ export function createBathEscapeGame(container, ctx) {
     else if (w.side === 2) { y = -def.r; vy = spd; vx = spd * spread; }
     else { y = ARENA_H + def.r; vy = -spd; vx = spd * spread; }
 
-    state.hazards.push({
+    const h = {
       id: state.nextId++,
       x, y, vx, vy,
       r: def.r,
@@ -387,7 +414,14 @@ export function createBathEscapeGame(container, ctx) {
       age: 0,
       bounced: false,
       side: w.side,
-    });
+    };
+    state.hazards.push(h);
+    if (net.isConnected()) {
+      net.sendFast('be:haz', {
+        id: h.id, wid: w.id, x: r1(h.x), y: r1(h.y), vx: r1(h.vx), vy: r1(h.vy),
+        r: h.r, typeIdx: h.typeIdx, side: h.side,
+      });
+    }
   }
 
   function applyLocalKeyboard(dt) {
@@ -500,6 +534,7 @@ export function createBathEscapeGame(container, ctx) {
               finishGame();
               return;
             }
+            if (net.isConnected()) net.sendReliable('be:snap', buildCompactSnap(state));
           }
           break;
         }
@@ -518,6 +553,7 @@ export function createBathEscapeGame(container, ctx) {
           addParticles(state.carrot.x, state.carrot.y, '#ff944d', 10);
           addFloatText(state.carrot.x, state.carrot.y - 16, '+50 🥕', '#df6d22');
           state.carrot = spawnCarrotObj();
+          if (net.isConnected()) net.sendReliable('be:snap', buildCompactSnap(state));
           break;
         }
       }
@@ -541,6 +577,7 @@ export function createBathEscapeGame(container, ctx) {
             sound.rescue();
             addParticles(p1.x, p1.y, '#ff7aa2', 14, '💕');
             addFloatText(p1.x, p1.y - 30, '💕 ĐÃ LAU KHÔ! +80', '#e25380');
+            if (net.isConnected()) net.sendReliable('be:snap', buildCompactSnap(state));
           }
         } else {
           p1.rescueProg = Math.max(0, p1.rescueProg - dt * 0.8);
@@ -557,6 +594,7 @@ export function createBathEscapeGame(container, ctx) {
             sound.rescue();
             addParticles(p2.x, p2.y, '#ff7aa2', 14, '💕');
             addFloatText(p2.x, p2.y - 30, '💕 ĐÃ LAU KHÔ! +80', '#e25380');
+            if (net.isConnected()) net.sendReliable('be:snap', buildCompactSnap(state));
           }
         } else {
           p2.rescueProg = Math.max(0, p2.rescueProg - dt * 0.8);
@@ -564,11 +602,32 @@ export function createBathEscapeGame(container, ctx) {
       }
     }
 
-    // Sync compact snapshot to guest at 20Hz
-    syncAccum += dt;
-    if (net.isConnected() && syncAccum >= 0.05) {
-      syncAccum = 0;
-      net.send('be:snap', buildCompactSnap(state));
+    // Stream tiny P1 position packet via fast channel (P2P ~25Hz or MQTT ~14Hz)
+    if (net.isConnected() && state.players[0]) {
+      hostPosAccum += dt;
+      const p1 = state.players[0];
+      const moved = lastSentHostX === null || Math.hypot(p1.x - lastSentHostX, p1.y - lastSentHostY) >= 0.8;
+      const posInterval = moved ? (net.isP2PActive() ? 0.04 : 0.07) : 0.25;
+      if (hostPosAccum >= posInterval) {
+        hostPosAccum = 0;
+        lastSentHostX = p1.x;
+        lastSentHostY = p1.y;
+        net.sendFast('be:p1', {
+          x: r1(p1.x),
+          y: r1(p1.y),
+          vx: r1(p1.vx || 0),
+          vy: r1(p1.vy || 0),
+          rp1: Math.round(p1.rescueProg * 100) / 100,
+          rp2: state.players[1] ? Math.round(state.players[1].rescueProg * 100) / 100 : 0,
+        });
+      }
+
+      // Lightweight authoritative reconciliation only at 2Hz (prevents broker throttling)
+      syncAccum += dt;
+      if (syncAccum >= 0.5) {
+        syncAccum = 0;
+        net.sendFast('be:snap', buildCompactSnap(state));
+      }
     }
   }
 
@@ -579,8 +638,26 @@ export function createBathEscapeGame(container, ctx) {
     cancelAnimationFrame(rafId);
 
     if (net.isConnected() && isAuthority()) {
-      net.send('be:end', state);
+      const endSnap = buildCompactSnap(state);
+      endSnap.ended = true;
+      net.sendReliable('be:end', endSnap);
+      if (endRetryTimer) clearTimeout(endRetryTimer);
+      endRetryTimer = setTimeout(() => {
+        if (state && state.ended && net.isConnected()) {
+          net.sendReliable('be:end', endSnap);
+        }
+      }, 450);
     }
+    showResult();
+  }
+
+  function handleRemoteEnd(finalSnap) {
+    if (!finalSnap) return;
+    if (!running && state?.ended) return;
+    state = finalSnap;
+    state.ended = true;
+    running = false;
+    cancelAnimationFrame(rafId);
     showResult();
   }
 
@@ -884,17 +961,17 @@ export function createBathEscapeGame(container, ctx) {
       stepGuestVisuals(dt);
       smoothRemotePlayer(dt);
 
-      // Guest sends its own position + velocity at ~20Hz when moving (or 5Hz idle heartbeat)
+      // Guest sends its own tiny position packet via fast channel (P2P ~25Hz or MQTT ~14Hz)
       guestSendAccum += dt;
       const me = state.players[1];
       if (me && !me.trapped) {
         const moved = lastSentGuestX === null || Math.hypot(me.x - lastSentGuestX, me.y - lastSentGuestY) >= 0.8;
-        const interval = moved ? 0.045 : 0.2;
+        const interval = moved ? (net.isP2PActive() ? 0.04 : 0.07) : 0.25;
         if (guestSendAccum >= interval) {
           guestSendAccum = 0;
           lastSentGuestX = me.x;
           lastSentGuestY = me.y;
-          net.send('be:pos', {
+          net.sendFast('be:pos', {
             x: r1(me.x),
             y: r1(me.y),
             vx: r1(me.vx || 0),
@@ -980,11 +1057,50 @@ export function createBathEscapeGame(container, ctx) {
           }
           remoteTarget = { x: tx, y: ty, vx, vy, ts: now };
         }
+      } else if (msg.type === 'be:p1' && !isAuthority() && state && state.players[0]) {
+        if (!state.players[0].trapped) {
+          remoteTarget = {
+            x: clamp(msg.payload.x, BUNNY_R + 4, ARENA_W - BUNNY_R - 4),
+            y: clamp(msg.payload.y, BUNNY_R + 4, ARENA_H - BUNNY_R - 4),
+            vx: Number(msg.payload.vx) || 0,
+            vy: Number(msg.payload.vy) || 0,
+            ts: performance.now(),
+          };
+        }
+        if (typeof msg.payload.rp1 === 'number') state.players[0].rescueProg = msg.payload.rp1;
+        if (typeof msg.payload.rp2 === 'number' && state.players[1]) state.players[1].rescueProg = msg.payload.rp2;
+      } else if (msg.type === 'be:warn' && !isAuthority() && state && !state.ended) {
+        if (!state.warnings.some((w) => w.id === msg.payload.id)) {
+          state.warnings.push({ ...msg.payload });
+        }
+      } else if (msg.type === 'be:haz' && !isAuthority() && state && !state.ended) {
+        if (msg.payload.wid) {
+          state.warnings = state.warnings.filter((w) => w.id !== msg.payload.wid);
+        }
+        if (!state.hazards.some((h) => h.id === msg.payload.id)) {
+          state.hazards.push({
+            id: msg.payload.id,
+            x: msg.payload.x,
+            y: msg.payload.y,
+            vx: msg.payload.vx,
+            vy: msg.payload.vy,
+            r: msg.payload.r,
+            typeIdx: msg.payload.typeIdx,
+            age: 0,
+            bounced: false,
+            side: msg.payload.side,
+          });
+        }
       } else if (msg.type === 'be:snap' && !isAuthority() && state) {
         const snap = msg.payload;
+        if (snap.ended) {
+          handleRemoteEnd(snap);
+          return;
+        }
         const myLocal = state.players[1];
         const hostLocal = state.players[0];
         const prevTrapped = myLocal?.trapped;
+        const prevHostTrapped = hostLocal?.trapped;
         const prevRescues = state.rescues;
         const prevCarrots = state.carrotsEaten;
         const prevHazardsById = new Map(state.hazards.map((h) => [h.id, h]));
@@ -1008,9 +1124,9 @@ export function createBathEscapeGame(container, ctx) {
         if (Array.isArray(snap.hazards)) {
           snap.hazards.forEach((h) => {
             const prev = prevHazardsById.get(h.id);
-            if (prev && Math.hypot(h.x - prev.x, h.y - prev.y) < 48) {
-              h.x = prev.x + (h.x - prev.x) * 0.45;
-              h.y = prev.y + (h.y - prev.y) * 0.45;
+            if (prev && Math.hypot(h.x - prev.x, h.y - prev.y) < 55) {
+              h.x = prev.x + (h.x - prev.x) * 0.4;
+              h.y = prev.y + (h.y - prev.y) * 0.4;
             }
           });
         }
@@ -1022,18 +1138,21 @@ export function createBathEscapeGame(container, ctx) {
           state.players[1].vx = myLocal.vx;
           state.players[1].vy = myLocal.vy;
         }
-        if (!prevTrapped && state.players[1]?.trapped) sound.splash();
+        if ((!prevTrapped && state.players[1]?.trapped) || (!prevHostTrapped && state.players[0]?.trapped)) {
+          sound.splash();
+        }
         if (state.rescues > prevRescues) sound.rescue();
         if (state.carrotsEaten > prevCarrots) sound.munch();
       } else if (msg.type === 'be:end' && !isAuthority()) {
-        state = msg.payload;
-        running = false;
-        cancelAnimationFrame(rafId);
-        showResult();
+        handleRemoteEnd(msg.payload);
       }
     },
     destroy() {
       running = false;
+      if (endRetryTimer) {
+        clearTimeout(endRetryTimer);
+        endRetryTimer = null;
+      }
       cancelAnimationFrame(rafId);
       ro.disconnect();
       window.removeEventListener('keydown', onKeyDown);
