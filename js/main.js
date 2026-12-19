@@ -1,7 +1,7 @@
 import { photos } from './photos.js?v=4';
 import { sound } from './sound.js';
-import { net } from './network.js?v=6';
-import { emotes } from './emotes.js?v=6';
+import { net } from './network.js?v=7';
+import { emotes } from './emotes.js?v=7';
 
 import { createMischiefGame } from './games/mischief.js?v=6';
 import { createBathEscapeGame } from './games/bathEscape.js?v=6';
@@ -138,10 +138,11 @@ class AppController {
     this.petCount = Number(localStorage.getItem('ngoc_pet_count') || 0);
     this.sessionScores = { p1: 0, p2: 0 };
     this.currentAlbumPhoto = null;
+    this.lanHost = null;
   }
 
   async init() {
-    await photos.init();
+    await Promise.all([photos.init(), this.detectLanHost()]);
     emotes.init();
 
     this.bindUI();
@@ -539,19 +540,42 @@ class AppController {
     });
   }
 
+  isLoopbackHost(hostname) {
+    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
+  }
+
+  async detectLanHost() {
+    if (!this.isLoopbackHost(window.location.hostname)) return;
+    try {
+      const res = await fetch('/__local_info', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.lan_ip && !this.isLoopbackHost(data.lan_ip)) {
+        this.lanHost = data.lan_ip;
+      }
+    } catch {
+      // Static hosts (e.g. GitHub Pages) or other dev servers won't have /__local_info
+    }
+  }
+
   getInviteUrl(code) {
     const url = new URL(window.location.href);
+    if (this.isLoopbackHost(url.hostname) && this.lanHost) {
+      url.hostname = this.lanHost;
+    }
     url.searchParams.set('room', code);
     return url.toString();
   }
 
   renderQR(code) {
     const box = document.getElementById('qr-code-box');
+    const hint = document.getElementById('qr-hint');
     box.innerHTML = '';
-    const url = this.getInviteUrl(code);
+    const urlStr = this.getInviteUrl(code);
+    const parsed = new URL(urlStr);
     if (typeof window.QRCode !== 'undefined') {
       new window.QRCode(box, {
-        text: url,
+        text: urlStr,
         width: 152,
         height: 152,
         colorDark: '#4a373b',
@@ -560,6 +584,15 @@ class AppController {
       });
     } else {
       box.innerHTML = `<span style="font-size:0.8rem;font-weight:800;color:#856b71">Nhập mã: <strong>${code}</strong></span>`;
+    }
+    if (hint) {
+      if (this.isLoopbackHost(parsed.hostname)) {
+        hint.textContent = '⚠️ Đang dùng localhost nên máy khác sẽ bị từ chối kết nối! Hãy chạy bằng play-local.bat hoặc mở bản web online nhé.';
+      } else if (this.lanHost && parsed.hostname === this.lanHost) {
+        hint.textContent = `Quét mã bằng điện thoại cùng Wi-Fi (${parsed.origin}) để vào ngay!`;
+      } else {
+        hint.textContent = 'Dùng camera iPhone / Android quét mã để vào ngay!';
+      }
     }
   }
 
@@ -570,7 +603,7 @@ class AppController {
       const code = room.trim().toUpperCase();
       document.getElementById('input-room-code').value = code;
       this.openModal('modal-lobby');
-      // Wait briefly for PeerJS deferred script to finish loading
+      // Wait briefly for MQTT deferred script to finish loading
       setTimeout(async () => {
         try {
           await net.joinRoom(code);

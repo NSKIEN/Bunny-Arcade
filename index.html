@@ -13,8 +13,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=6" />
   <link rel="stylesheet" href="css/games.css?v=6" />
-  <!-- PeerJS for serverless 2-device WebRTC play (Internet & LAN) -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <!-- MQTT over WSS for reliable 2-device play across any Wi-Fi / 4G / 5G NAT -->
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
   <!-- QRCode.js for easy phone scan-to-join -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
 </head>
@@ -183,7 +183,7 @@
 
             <div class="qr-wrap">
               <div id="qr-code-box" class="qr-box"></div>
-              <span class="qr-hint">Dùng camera iPhone / Android quét mã để vào ngay!</span>
+              <span id="qr-hint" class="qr-hint">Dùng camera iPhone / Android quét mã để vào ngay!</span>
             </div>
 
             <div class="waiting-pulse" id="lobby-wait-text">
@@ -240,6 +240,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=6"></script>
+  <script type="module" src="js/main.js?v=7"></script>
 </body>
 </html>

@@ -4,7 +4,8 @@ echo ================================================
 echo   VUONG QUOC THO NGOC - Local Test Server (No-Cache)
 echo ================================================
 echo Mo trinh duyet tai: http://localhost:8080
-echo (Co the mo 2 tab de tu test che do 2 nguoi!)
+echo (Ma QR se tu dong dung IP Wi-Fi LAN de dien thoai quet vao duoc!)
+echo Luu y: Hai thiet bi can dung chung mang Wi-Fi.
 echo Nhan Ctrl+C de dung server.
 echo ================================================
 start "" http://localhost:8080
