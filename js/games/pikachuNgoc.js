@@ -414,11 +414,14 @@ export function createPikachuNgocGame(container, ctx) {
           img.loading = 'eager';
           btn.appendChild(img);
 
+          const myColorClass = net.playerName === 'Anh' ? 'sel-anh' : 'sel-em';
+          const peerColorClass = net.peerName === 'Anh' ? 'sel-anh' : 'sel-em';
+
           if (selected && selected.r === r && selected.c === c) {
-            btn.classList.add('selected');
+            btn.classList.add('selected', myColorClass);
           }
           if (isMultiplayer() && peerSelected && peerSelected.r === r && peerSelected.c === c) {
-            btn.classList.add('peer-selected');
+            btn.classList.add('peer-selected', peerColorClass);
           }
           if (hintedPair && ((hintedPair.r1 === r && hintedPair.c1 === c) || (hintedPair.r2 === r && hintedPair.c2 === c))) {
             btn.classList.add('hinted');
