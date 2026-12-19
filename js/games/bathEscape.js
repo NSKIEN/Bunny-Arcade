@@ -98,6 +98,124 @@ export function createBathEscapeGame(container, ctx) {
   let floatTexts = [];
   let syncAccum = 0;
   let guestSendAccum = 0;
+  let lastSentGuestX = null;
+  let lastSentGuestY = null;
+  let prevLocalX = null;
+  let prevLocalY = null;
+
+  // Smooth remote bunny interpolation target (used on Host for P2 and on Guest for P1)
+  let remoteTarget = null; // { x, y, vx, vy, ts }
+
+  function r1(v) {
+    return Math.round(v * 10) / 10;
+  }
+
+  function buildCompactSnap(st) {
+    return {
+      mode: st.mode,
+      elapsed: r1(st.elapsed),
+      score: Math.floor(st.score),
+      carrotsEaten: st.carrotsEaten,
+      rescues: st.rescues,
+      lives: st.lives,
+      ended: st.ended,
+      players: st.players.map((p) => ({
+        x: r1(p.x),
+        y: r1(p.y),
+        vx: r1(p.vx || 0),
+        vy: r1(p.vy || 0),
+        trapped: p.trapped,
+        invuln: r1(p.invuln),
+        rescueProg: Math.round(p.rescueProg * 100) / 100,
+      })),
+      warnings: st.warnings.map((w) => ({
+        id: w.id,
+        x: r1(w.x),
+        y: r1(w.y),
+        side: w.side,
+        typeIdx: w.typeIdx,
+        timer: Math.round(w.timer * 100) / 100,
+      })),
+      hazards: st.hazards.map((h) => ({
+        id: h.id,
+        x: r1(h.x),
+        y: r1(h.y),
+        vx: r1(h.vx),
+        vy: r1(h.vy),
+        r: h.r,
+        typeIdx: h.typeIdx,
+        age: Math.round(h.age * 100) / 100,
+        bounced: h.bounced,
+        side: h.side,
+      })),
+      carrot: st.carrot
+        ? { x: r1(st.carrot.x), y: r1(st.carrot.y), pulse: r1(st.carrot.pulse) }
+        : null,
+    };
+  }
+
+  function smoothRemotePlayer(dt) {
+    if (!state || !remoteTarget || mode !== 'coop') return;
+    const remoteIdx = isAuthority() ? 1 : 0;
+    const rp = state.players[remoteIdx];
+    if (!rp || rp.trapped) return;
+
+    // Gentle dead-reckoning capped at 65ms to compensate for network transit latency
+    const age = Math.min(0.065, Math.max(0, (performance.now() - remoteTarget.ts) / 1000));
+    const predX = clamp(remoteTarget.x + remoteTarget.vx * age, BUNNY_R + 4, ARENA_W - BUNNY_R - 4);
+    const predY = clamp(remoteTarget.y + remoteTarget.vy * age, BUNNY_R + 4, ARENA_H - BUNNY_R - 4);
+
+    // Frame-rate independent exponential smoothing (snappy yet buttery at 60fps)
+    const dist = Math.hypot(predX - rp.x, predY - rp.y);
+    if (dist > 140) {
+      rp.x = predX;
+      rp.y = predY;
+    } else {
+      const alpha = 1 - Math.exp(-20 * dt);
+      rp.x += (predX - rp.x) * alpha;
+      rp.y += (predY - rp.y) * alpha;
+    }
+  }
+
+  function stepGuestVisuals(dt) {
+    if (!state) return;
+    state.elapsed += dt;
+    if (state.carrot) state.carrot.pulse += dt * 5;
+
+    state.players.forEach((p) => {
+      if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+    });
+
+    for (let i = state.warnings.length - 1; i >= 0; i--) {
+      state.warnings[i].timer = Math.max(0, state.warnings[i].timer - dt);
+    }
+
+    for (let i = state.hazards.length - 1; i >= 0; i--) {
+      const h = state.hazards[i];
+      const def = HAZARD_TYPES[h.typeIdx];
+      h.age += dt;
+      h.x += h.vx * dt;
+      h.y += h.vy * dt;
+
+      if (def.wave > 0) {
+        if (h.side === 0 || h.side === 1) {
+          h.y += Math.sin(h.age * 5.2) * def.wave * dt * 2.2;
+        } else {
+          h.x += Math.sin(h.age * 5.2) * def.wave * dt * 2.2;
+        }
+      }
+
+      if (def.bounce && !h.bounced && h.age > 0.35) {
+        if ((h.x < h.r && h.vx < 0) || (h.x > ARENA_W - h.r && h.vx > 0)) {
+          h.vx *= -1;
+          h.bounced = true;
+        } else if ((h.y < h.r && h.vy < 0) || (h.y > ARENA_H - h.r && h.vy > 0)) {
+          h.vy *= -1;
+          h.bounced = true;
+        }
+      }
+    }
+  }
 
   // Input state
   const keys = new Set();
@@ -202,13 +320,26 @@ export function createBathEscapeGame(container, ctx) {
     overlay.classList.add('hidden');
     particles = [];
     floatTexts = [];
+    syncAccum = 0;
+    guestSendAccum = 0;
+    lastSentGuestX = null;
+    lastSentGuestY = null;
+    prevLocalX = null;
+    prevLocalY = null;
+    remoteTarget = null;
 
     if (fromRemote && remoteInit) {
       mode = remoteInit.mode;
       state = remoteInit;
+      if (state.players[0]) {
+        remoteTarget = { x: state.players[0].x, y: state.players[0].y, vx: 0, vy: 0, ts: performance.now() };
+      }
     } else {
       state = createInitialState();
-      if (net.isConnected()) net.send('be:start', state);
+      if (state.players[1]) {
+        remoteTarget = { x: state.players[1].x, y: state.players[1].y, vx: 0, vy: 0, ts: performance.now() };
+      }
+      if (net.isConnected()) net.send('be:start', buildCompactSnap(state));
     }
 
     running = true;
@@ -249,6 +380,7 @@ export function createBathEscapeGame(container, ctx) {
     else { y = ARENA_H + def.r; vy = -spd; vx = spd * spread; }
 
     state.hazards.push({
+      id: state.nextId++,
       x, y, vx, vy,
       r: def.r,
       typeIdx: w.typeIdx,
@@ -432,11 +564,11 @@ export function createBathEscapeGame(container, ctx) {
       }
     }
 
-    // Sync to guest at ~25Hz
+    // Sync compact snapshot to guest at 20Hz
     syncAccum += dt;
-    if (net.isConnected() && syncAccum >= 0.04) {
+    if (net.isConnected() && syncAccum >= 0.05) {
       syncAccum = 0;
-      net.send('be:snap', state);
+      net.send('be:snap', buildCompactSnap(state));
     }
   }
 
@@ -730,16 +862,44 @@ export function createBathEscapeGame(container, ctx) {
 
     applyLocalKeyboard(dt);
 
+    // Estimate local player velocity for smooth dead-reckoning on the other device
+    if (state) {
+      const me = state.players[myPlayerIdx()];
+      if (me) {
+        if (prevLocalX !== null && dt > 0.001) {
+          const instVx = (me.x - prevLocalX) / dt;
+          const instVy = (me.y - prevLocalY) / dt;
+          me.vx = (me.vx || 0) * 0.45 + instVx * 0.55;
+          me.vy = (me.vy || 0) * 0.45 + instVy * 0.55;
+        }
+        prevLocalX = me.x;
+        prevLocalY = me.y;
+      }
+    }
+
     if (isAuthority()) {
+      smoothRemotePlayer(dt);
       updateAuthority(dt);
     } else if (state) {
-      // Guest sends its own smooth bunny position to Host
+      stepGuestVisuals(dt);
+      smoothRemotePlayer(dt);
+
+      // Guest sends its own position + velocity at ~20Hz when moving (or 5Hz idle heartbeat)
       guestSendAccum += dt;
-      if (guestSendAccum >= 0.033) {
-        guestSendAccum = 0;
-        const me = state.players[1];
-        if (me && !me.trapped) {
-          net.send('be:pos', { x: me.x, y: me.y });
+      const me = state.players[1];
+      if (me && !me.trapped) {
+        const moved = lastSentGuestX === null || Math.hypot(me.x - lastSentGuestX, me.y - lastSentGuestY) >= 0.8;
+        const interval = moved ? 0.045 : 0.2;
+        if (guestSendAccum >= interval) {
+          guestSendAccum = 0;
+          lastSentGuestX = me.x;
+          lastSentGuestY = me.y;
+          net.send('be:pos', {
+            x: r1(me.x),
+            y: r1(me.y),
+            vx: r1(me.vx || 0),
+            vy: r1(me.vy || 0),
+          });
         }
       }
     }
@@ -808,23 +968,63 @@ export function createBathEscapeGame(container, ctx) {
         startGame(true, msg.payload);
       } else if (msg.type === 'be:pos' && isAuthority() && state && state.players[1]) {
         if (!state.players[1].trapped) {
-          state.players[1].x = clamp(msg.payload.x, BUNNY_R + 4, ARENA_W - BUNNY_R - 4);
-          state.players[1].y = clamp(msg.payload.y, BUNNY_R + 4, ARENA_H - BUNNY_R - 4);
+          const tx = clamp(msg.payload.x, BUNNY_R + 4, ARENA_W - BUNNY_R - 4);
+          const ty = clamp(msg.payload.y, BUNNY_R + 4, ARENA_H - BUNNY_R - 4);
+          const now = performance.now();
+          let vx = Number(msg.payload.vx) || 0;
+          let vy = Number(msg.payload.vy) || 0;
+          if (!vx && !vy && remoteTarget) {
+            const dtNet = Math.max(0.016, (now - remoteTarget.ts) / 1000);
+            vx = clamp((tx - remoteTarget.x) / dtNet, -420, 420);
+            vy = clamp((ty - remoteTarget.y) / dtNet, -420, 420);
+          }
+          remoteTarget = { x: tx, y: ty, vx, vy, ts: now };
         }
       } else if (msg.type === 'be:snap' && !isAuthority() && state) {
         const snap = msg.payload;
-        // Keep Guest's own position ultra-responsive unless trapped
         const myLocal = state.players[1];
+        const hostLocal = state.players[0];
         const prevTrapped = myLocal?.trapped;
         const prevRescues = state.rescues;
+        const prevCarrots = state.carrotsEaten;
+        const prevHazardsById = new Map(state.hazards.map((h) => [h.id, h]));
+
+        // Update host bunny target for 60fps smooth interpolation instead of snapping
+        if (snap.players[0]) {
+          remoteTarget = {
+            x: snap.players[0].x,
+            y: snap.players[0].y,
+            vx: Number(snap.players[0].vx) || 0,
+            vy: Number(snap.players[0].vy) || 0,
+            ts: performance.now(),
+          };
+          if (hostLocal && !snap.players[0].trapped) {
+            snap.players[0].x = hostLocal.x;
+            snap.players[0].y = hostLocal.y;
+          }
+        }
+
+        // Smoothly blend existing hazards toward authoritative snapshot to eliminate micro-stutter
+        if (Array.isArray(snap.hazards)) {
+          snap.hazards.forEach((h) => {
+            const prev = prevHazardsById.get(h.id);
+            if (prev && Math.hypot(h.x - prev.x, h.y - prev.y) < 48) {
+              h.x = prev.x + (h.x - prev.x) * 0.45;
+              h.y = prev.y + (h.y - prev.y) * 0.45;
+            }
+          });
+        }
+
         state = snap;
         if (myLocal && state.players[1] && !state.players[1].trapped) {
-          // Gently blend to avoid rubber-banding
           state.players[1].x = myLocal.x;
           state.players[1].y = myLocal.y;
+          state.players[1].vx = myLocal.vx;
+          state.players[1].vy = myLocal.vy;
         }
         if (!prevTrapped && state.players[1]?.trapped) sound.splash();
         if (state.rescues > prevRescues) sound.rescue();
+        if (state.carrotsEaten > prevCarrots) sound.munch();
       } else if (msg.type === 'be:end' && !isAuthority()) {
         state = msg.payload;
         running = false;
