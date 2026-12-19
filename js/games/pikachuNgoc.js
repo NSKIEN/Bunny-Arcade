@@ -1,10 +1,12 @@
 // Game 3: 🧩 Pikachu Ảnh Thỏ Ngọc (Classic Onet Connect using 125+ real photos of Ngọc!)
 
 const BOARD_SIZES = {
-  easy: { label: '🌱 4×6 (24 ô)', rows: 6, cols: 4 },
-  medium: { label: '🥕 6×6 (36 ô)', rows: 6, cols: 6 },
-  hard: { label: '🔥 6×10 (60 ô)', rows: 10, cols: 6 },
+  easy: { label: '🌱 4×6 (24 ô)', rows: 6, cols: 4, timeLimit: 120 },
+  medium: { label: '🥕 6×6 (36 ô)', rows: 6, cols: 6, timeLimit: 180 },
+  hard: { label: '🔥 6×10 (60 ô)', rows: 10, cols: 6, timeLimit: 300 },
 };
+
+const HINT_COOLDOWN_SEC = 15;
 
 const DIRS = [
   [-1, 0],
@@ -100,6 +102,29 @@ function findAnyValidPair(grid, rows, cols) {
   return null;
 }
 
+function countValidPairs(grid, rows, cols) {
+  const byId = new Map();
+  for (let r = 1; r <= rows; r++) {
+    for (let c = 1; c <= cols; c++) {
+      const val = grid[r][c];
+      if (!val) continue;
+      if (!byId.has(val)) byId.set(val, []);
+      byId.get(val).push([r, c]);
+    }
+  }
+  let count = 0;
+  for (const coords of byId.values()) {
+    for (let i = 0; i < coords.length; i++) {
+      for (let j = i + 1; j < coords.length; j++) {
+        const [r1, c1] = coords[i];
+        const [r2, c2] = coords[j];
+        if (findConnectPath(grid, rows, cols, r1, c1, r2, c2)) count++;
+      }
+    }
+  }
+  return count;
+}
+
 export function createPikachuNgocGame(container, ctx) {
   const { photos, sound, net, showToast, saveBest, awardSessionPoint } = ctx;
 
@@ -107,6 +132,8 @@ export function createPikachuNgocGame(container, ctx) {
   let sizeKey = 'medium';
   let running = false;
   let timerId = null;
+  let hintCooldown = 0;
+  let hintTimerId = null;
 
   let state = null;
   let selected = null;      // { r, c }
@@ -232,8 +259,39 @@ export function createPikachuNgocGame(container, ctx) {
       : '▶ Bắt đầu nối ảnh Ngọc!';
   }
 
+  function updateHintButton() {
+    if (hintCooldown > 0) {
+      btnHint.disabled = true;
+      btnHint.textContent = `💡 Gợi ý (${hintCooldown}s)`;
+    } else {
+      btnHint.disabled = false;
+      btnHint.textContent = '💡 Gợi ý';
+    }
+  }
+
+  function startHintCooldown() {
+    clearInterval(hintTimerId);
+    hintCooldown = HINT_COOLDOWN_SEC;
+    updateHintButton();
+    hintTimerId = setInterval(() => {
+      hintCooldown = Math.max(0, hintCooldown - 1);
+      updateHintButton();
+      if (hintCooldown <= 0) {
+        clearInterval(hintTimerId);
+        hintTimerId = null;
+      }
+    }, 1000);
+  }
+
+  function resetHintCooldown() {
+    clearInterval(hintTimerId);
+    hintTimerId = null;
+    hintCooldown = 0;
+    updateHintButton();
+  }
+
   function generateBoard(cfg) {
-    const { rows, cols } = cfg;
+    const { rows, cols, timeLimit } = cfg;
     const totalPairs = (rows * cols) / 2;
     // Strictly 1 unique photo per pair (never 4 identical tiles / 2 duplicate pairs)
     const sampled = photos.sampleDistinct(totalPairs, 'thumb');
@@ -244,21 +302,38 @@ export function createPikachuNgocGame(container, ctx) {
       tileIds.push(pid, pid);
     }
 
-    // Shuffle tiles
-    for (let i = tileIds.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [tileIds[i], tileIds[j]] = [tileIds[j], tileIds[i]];
-    }
-
     const grid = Array.from({ length: rows + 2 }, () => Array(cols + 2).fill(null));
-    let k = 0;
-    for (let r = 1; r <= rows; r++) {
-      for (let c = 1; c <= cols; c++) {
-        grid[r][c] = tileIds[k++];
+    // Try multiple candidate layouts and pick the one with the MOST initially open valid pairs
+    // (greatly reduces mid-game deadlocks while keeping placements fully randomized!)
+    let bestTileIds = null;
+    let bestScore = -1;
+
+    for (let attempt = 0; attempt < 28; attempt++) {
+      const cand = [...tileIds];
+      for (let i = cand.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cand[i], cand[j]] = [cand[j], cand[i]];
+      }
+      let k = 0;
+      for (let r = 1; r <= rows; r++) {
+        for (let c = 1; c <= cols; c++) {
+          grid[r][c] = cand[k++];
+        }
+      }
+      const validCount = countValidPairs(grid, rows, cols);
+      if (validCount > bestScore) {
+        bestScore = validCount;
+        bestTileIds = cand;
       }
     }
 
-    // Ensure at least one valid move initially
+    let k = 0;
+    for (let r = 1; r <= rows; r++) {
+      for (let c = 1; c <= cols; c++) {
+        grid[r][c] = bestTileIds[k++];
+      }
+    }
+
     if (!findAnyValidPair(grid, rows, cols)) {
       shuffleRemainingGrid(grid, rows, cols);
     }
@@ -272,6 +347,9 @@ export function createPikachuNgocGame(container, ctx) {
       pairsLeft: totalPairs,
       totalPairs,
       elapsedSec: 0,
+      timeLimit: mode === 'versus' ? 0 : timeLimit,
+      timeLeft: mode === 'versus' ? 0 : timeLimit,
+      timedOut: false,
       p1Pairs: 0,
       p2Pairs: 0,
       combo: 0,
@@ -292,13 +370,27 @@ export function createPikachuNgocGame(container, ctx) {
     }
     if (vals.length < 2) return;
 
-    for (let attempt = 0; attempt < 20; attempt++) {
-      for (let i = vals.length - 1; i > 0; i--) {
+    // Pick the shuffle with the HIGHEST number of immediately connectable pairs (prevents back-to-back deadlocks!)
+    let bestVals = null;
+    let bestCount = -1;
+
+    for (let attempt = 0; attempt < 28; attempt++) {
+      const cand = [...vals];
+      for (let i = cand.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [vals[i], vals[j]] = [vals[j], vals[i]];
+        [cand[i], cand[j]] = [cand[j], cand[i]];
       }
-      coords.forEach(([r, c], idx) => { grid[r][c] = vals[idx]; });
-      if (findAnyValidPair(grid, rows, cols)) return;
+      coords.forEach(([r, c], idx) => { grid[r][c] = cand[idx]; });
+      const validCount = countValidPairs(grid, rows, cols);
+      if (validCount > bestCount) {
+        bestCount = validCount;
+        bestVals = cand;
+        if (validCount >= Math.min(6, Math.floor(vals.length / 4))) break;
+      }
+    }
+
+    if (bestVals) {
+      coords.forEach(([r, c], idx) => { grid[r][c] = bestVals[idx]; });
     }
   }
 
@@ -311,6 +403,7 @@ export function createPikachuNgocGame(container, ctx) {
     hintedPair = null;
     activeLine = null;
     pendingMatches.clear();
+    resetHintCooldown();
 
     if (fromRemote && remoteState) {
       mode = remoteState.mode;
@@ -324,8 +417,24 @@ export function createPikachuNgocGame(container, ctx) {
     running = true;
     clearInterval(timerId);
     timerId = setInterval(() => {
-      if (!running || !state) return;
+      if (!running || !state || state.ended) return;
       state.elapsedSec++;
+      if (mode !== 'versus' && state.timeLimit > 0) {
+        state.timeLeft = Math.max(0, state.timeLeft - 1);
+        if (state.timeLeft <= 0 && isAuthority()) {
+          state.ended = true;
+          state.timedOut = true;
+          if (isMultiplayer()) {
+            net.sendReliable('pk:timeout', {
+              elapsedSec: state.elapsedSec,
+              pairsLeft: state.pairsLeft,
+            });
+          }
+          updateHud();
+          finishGame();
+          return;
+        }
+      }
       updateHud();
     }, 1000);
 
@@ -341,7 +450,13 @@ export function createPikachuNgocGame(container, ctx) {
 
   function updateHud() {
     if (!state) return;
-    hudTimer.textContent = `⏱️ ${formatTime(state.elapsedSec)}`;
+    if (mode !== 'versus' && state.timeLimit > 0) {
+      hudTimer.textContent = `⏳ ${formatTime(state.timeLeft)}`;
+      hudTimer.classList.toggle('danger', state.timeLeft <= 20);
+    } else {
+      hudTimer.textContent = `⏱️ ${formatTime(state.elapsedSec)}`;
+      hudTimer.classList.remove('danger');
+    }
     hudLeft.textContent = `🧩 Còn: ${state.pairsLeft} cặp`;
     hudVs.classList.toggle('hidden', mode !== 'versus');
     if (mode === 'versus') {
@@ -639,19 +754,23 @@ export function createPikachuNgocGame(container, ctx) {
   function finishGame() {
     running = false;
     clearInterval(timerId);
-    sound.win();
+    resetHintCooldown();
 
     const sec = Math.max(1, state.elapsedSec);
-    // Score metric for local best: larger is better (bonus for bigger board & speed)
-    const speedScore = Math.max(10, Math.round((state.totalPairs * 120) / sec));
-    if (mode !== 'versus') {
-      saveBest(speedScore, `${BOARD_SIZES[sizeKey].label.split(' ')[1]} • ${formatTime(sec)}`);
-    }
-
     ovPhoto.src = photos.getRandom('medium').src;
     ovStats.classList.remove('hidden');
 
-    if (mode === 'versus') {
+    if (state.timedOut) {
+      sound.caught();
+      const cleared = state.totalPairs - state.pairsLeft;
+      ovTitle.textContent = '⏰ Hết Giờ Rồi!';
+      ovDesc.textContent = 'Suýt nữa là dọn sạch bảng ảnh bé Ngọc rồi! Thử lại ván nữa nhé 🐰';
+      ovStats.innerHTML = `
+        <div class="stat-box"><span>Đã nối được</span><strong>${cleared}/${state.totalPairs} cặp</strong></div>
+        <div class="stat-box"><span>Còn lại</span><strong>${state.pairsLeft} cặp</strong></div>
+      `;
+    } else if (mode === 'versus') {
+      sound.win();
       const myScore = net.role === 'guest' ? state.p2Pairs : state.p1Pairs;
       const peerScore = net.role === 'guest' ? state.p1Pairs : state.p2Pairs;
       const tie = myScore === peerScore;
@@ -669,14 +788,17 @@ export function createPikachuNgocGame(container, ctx) {
         <div class="stat-box"><span>Thời gian</span><strong>${formatTime(sec)}</strong></div>
       `;
     } else {
+      sound.win();
+      const speedScore = Math.max(10, Math.round((state.totalPairs * 120) / sec));
+      saveBest(speedScore, `${BOARD_SIZES[sizeKey].label.split(' ')[1]} • ${formatTime(sec)}`);
       if (isAuthority()) awardSessionPoint(mode === 'coop' ? 'both' : 'p1');
       ovTitle.textContent = '🎉 Dọn Sạch Bảng Ảnh Ngọc!';
       ovDesc.textContent = mode === 'coop'
         ? 'Hai bạn phối hợp quá ăn ý! Bé Ngọc vỗ tai khen thưởng nè 🐰👏'
         : 'Đỉnh quá! Bạn vừa ngắm trọn một bộ sưu tập siêu dễ thương của bé Ngọc!';
       ovStats.innerHTML = `
-        <div class="stat-box"><span>Thời gian</span><strong>${formatTime(sec)}</strong></div>
-        <div class="stat-box"><span>Tổng số cặp</span><strong>${state.totalPairs}</strong></div>
+        <div class="stat-box"><span>Hoàn thành</span><strong>${formatTime(sec)}</strong></div>
+        <div class="stat-box"><span>Còn dư giờ</span><strong>${formatTime(state.timeLeft || 0)}</strong></div>
       `;
     }
 
@@ -685,11 +807,12 @@ export function createPikachuNgocGame(container, ctx) {
   }
 
   btnHint.addEventListener('click', () => {
-    if (!running || !state || state.ended) return;
+    if (!running || !state || state.ended || hintCooldown > 0) return;
     const pair = findAnyValidPair(state.grid, state.rows, state.cols);
     if (pair) {
       sound.pop();
       hintedPair = pair;
+      startHintCooldown();
       renderBoard();
     } else if (isAuthority()) {
       shuffleRemainingGrid(state.grid, state.rows, state.cols);
@@ -804,6 +927,13 @@ export function createPikachuNgocGame(container, ctx) {
         }, 280);
         updateHud();
         if (state.ended) finishGame();
+      } else if (msg.type === 'pk:timeout' && isMultiplayer() && !isAuthority() && state && !state.ended) {
+        state.ended = true;
+        state.timedOut = true;
+        state.timeLeft = 0;
+        if (typeof msg.payload?.pairsLeft === 'number') state.pairsLeft = msg.payload.pairsLeft;
+        updateHud();
+        finishGame();
       } else if (msg.type === 'pk:shuffle' && isMultiplayer() && !isAuthority() && state) {
         state.grid = msg.payload.grid;
         selected = null;
@@ -815,6 +945,7 @@ export function createPikachuNgocGame(container, ctx) {
     destroy() {
       running = false;
       clearInterval(timerId);
+      clearInterval(hintTimerId);
       clearTimeout(lineTimeout);
       ro.disconnect();
     },
