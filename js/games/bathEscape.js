@@ -107,8 +107,20 @@ export function createBathEscapeGame(container, ctx) {
   let prevLocalY = null;
   let endRetryTimer = null;
 
-  // Smooth remote bunny interpolation target (used on Host for P2 and on Guest for P1)
-  let remoteTarget = null; // { x, y, vx, vy, ts }
+  // Smooth remote bunny entity interpolation buffer (eliminates velocity overshoot & jitter snap)
+  let remoteBuffer = []; // [{ x, y, t }]
+
+  function pushRemoteSample(x, y) {
+    const t = performance.now();
+    const cx = clamp(x, BUNNY_R + 4, ARENA_W - BUNNY_R - 4);
+    const cy = clamp(y, BUNNY_R + 4, ARENA_H - BUNNY_R - 4);
+    if (remoteBuffer.length > 0 && t - remoteBuffer[remoteBuffer.length - 1].t < 8) {
+      remoteBuffer[remoteBuffer.length - 1] = { x: cx, y: cy, t };
+    } else {
+      remoteBuffer.push({ x: cx, y: cy, t });
+      if (remoteBuffer.length > 8) remoteBuffer.shift();
+    }
+  }
 
   function r1(v) {
     return Math.round(v * 10) / 10;
@@ -159,27 +171,47 @@ export function createBathEscapeGame(container, ctx) {
   }
 
   function smoothRemotePlayer(dt) {
-    if (!state || !remoteTarget || mode !== 'coop') return;
+    if (!state || remoteBuffer.length === 0 || mode !== 'coop') return;
     const remoteIdx = isAuthority() ? 1 : 0;
     const rp = state.players[remoteIdx];
     if (!rp || rp.trapped) return;
 
-    // Adaptive dead-reckoning: short lead on P2P (~30ms), slightly wider on MQTT (~80ms)
-    const maxLead = net.isP2PActive() ? 0.035 : 0.085;
-    const age = Math.min(maxLead, Math.max(0, (performance.now() - remoteTarget.ts) / 1000));
-    const predX = clamp(remoteTarget.x + remoteTarget.vx * age, BUNNY_R + 4, ARENA_W - BUNNY_R - 4);
-    const predY = clamp(remoteTarget.y + remoteTarget.vy * age, BUNNY_R + 4, ARENA_H - BUNNY_R - 4);
+    // Entity interpolation: render smoothly behind latest sample (zero overshoot / rubber-banding)
+    const interpDelay = net.isP2PActive() ? 45 : 95;
+    const renderT = performance.now() - interpDelay;
 
-    // Frame-rate independent exponential smoothing (snappy yet buttery at 60fps)
-    const dist = Math.hypot(predX - rp.x, predY - rp.y);
-    if (dist > 160) {
-      rp.x = predX;
-      rp.y = predY;
+    let targetX, targetY;
+    const last = remoteBuffer[remoteBuffer.length - 1];
+    if (remoteBuffer.length === 1 || renderT >= last.t) {
+      targetX = last.x;
+      targetY = last.y;
+    } else if (renderT <= remoteBuffer[0].t) {
+      targetX = remoteBuffer[0].x;
+      targetY = remoteBuffer[0].y;
     } else {
-      const rate = net.isP2PActive() ? 24 : 16;
-      const alpha = 1 - Math.exp(-rate * dt);
-      rp.x += (predX - rp.x) * alpha;
-      rp.y += (predY - rp.y) * alpha;
+      let a = remoteBuffer[0];
+      let b = last;
+      for (let i = 0; i < remoteBuffer.length - 1; i++) {
+        if (remoteBuffer[i].t <= renderT && remoteBuffer[i + 1].t >= renderT) {
+          a = remoteBuffer[i];
+          b = remoteBuffer[i + 1];
+          break;
+        }
+      }
+      const span = Math.max(1, b.t - a.t);
+      const u = clamp((renderT - a.t) / span, 0, 1);
+      targetX = a.x + (b.x - a.x) * u;
+      targetY = a.y + (b.y - a.y) * u;
+    }
+
+    const dist = Math.hypot(targetX - rp.x, targetY - rp.y);
+    if (dist > 170) {
+      rp.x = targetX;
+      rp.y = targetY;
+    } else {
+      const alpha = 1 - Math.exp(-22 * dt);
+      rp.x += (targetX - rp.x) * alpha;
+      rp.y += (targetY - rp.y) * alpha;
     }
   }
 
@@ -191,6 +223,22 @@ export function createBathEscapeGame(container, ctx) {
     state.players.forEach((p) => {
       if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
     });
+
+    // Locally animate the red rescue progress ring at 60fps so it never skips or flickers
+    if (mode === 'coop' && state.players.length === 2) {
+      const [p1, p2] = state.players;
+      const dist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+      const RESCUE_DIST = BUNNY_R * 2.55;
+      if (p1.trapped && !p2.trapped) {
+        p1.rescueProg = dist < RESCUE_DIST
+          ? Math.min(0.98, p1.rescueProg + dt / 0.55)
+          : Math.max(0, p1.rescueProg - dt * 0.8);
+      } else if (p2.trapped && !p1.trapped) {
+        p2.rescueProg = dist < RESCUE_DIST
+          ? Math.min(0.98, p2.rescueProg + dt / 0.55)
+          : Math.max(0, p2.rescueProg - dt * 0.8);
+      }
+    }
 
     for (let i = state.warnings.length - 1; i >= 0; i--) {
       state.warnings[i].timer -= dt;
@@ -342,7 +390,7 @@ export function createBathEscapeGame(container, ctx) {
     lastSentGuestY = null;
     prevLocalX = null;
     prevLocalY = null;
-    remoteTarget = null;
+    remoteBuffer = [];
     if (endRetryTimer) {
       clearTimeout(endRetryTimer);
       endRetryTimer = null;
@@ -353,12 +401,12 @@ export function createBathEscapeGame(container, ctx) {
       state = remoteInit;
       state.ended = false;
       if (state.players[0]) {
-        remoteTarget = { x: state.players[0].x, y: state.players[0].y, vx: 0, vy: 0, ts: performance.now() };
+        pushRemoteSample(state.players[0].x, state.players[0].y);
       }
     } else {
       state = createInitialState();
       if (state.players[1]) {
-        remoteTarget = { x: state.players[1].x, y: state.players[1].y, vx: 0, vy: 0, ts: performance.now() };
+        pushRemoteSample(state.players[1].x, state.players[1].y);
       }
       if (net.isConnected()) net.sendReliable('be:start', buildCompactSnap(state));
     }
@@ -606,7 +654,8 @@ export function createBathEscapeGame(container, ctx) {
     if (net.isConnected() && state.players[0]) {
       hostPosAccum += dt;
       const p1 = state.players[0];
-      const moved = lastSentHostX === null || Math.hypot(p1.x - lastSentHostX, p1.y - lastSentHostY) >= 0.8;
+      const rescuing = p1.rescueProg > 0 || (state.players[1]?.rescueProg || 0) > 0;
+      const moved = rescuing || lastSentHostX === null || Math.hypot(p1.x - lastSentHostX, p1.y - lastSentHostY) >= 0.8;
       const posInterval = moved ? (net.isP2PActive() ? 0.04 : 0.07) : 0.25;
       if (hostPosAccum >= posInterval) {
         hostPosAccum = 0;
@@ -1045,30 +1094,18 @@ export function createBathEscapeGame(container, ctx) {
         startGame(true, msg.payload);
       } else if (msg.type === 'be:pos' && isAuthority() && state && state.players[1]) {
         if (!state.players[1].trapped) {
-          const tx = clamp(msg.payload.x, BUNNY_R + 4, ARENA_W - BUNNY_R - 4);
-          const ty = clamp(msg.payload.y, BUNNY_R + 4, ARENA_H - BUNNY_R - 4);
-          const now = performance.now();
-          let vx = Number(msg.payload.vx) || 0;
-          let vy = Number(msg.payload.vy) || 0;
-          if (!vx && !vy && remoteTarget) {
-            const dtNet = Math.max(0.016, (now - remoteTarget.ts) / 1000);
-            vx = clamp((tx - remoteTarget.x) / dtNet, -420, 420);
-            vy = clamp((ty - remoteTarget.y) / dtNet, -420, 420);
-          }
-          remoteTarget = { x: tx, y: ty, vx, vy, ts: now };
+          pushRemoteSample(msg.payload.x, msg.payload.y);
         }
       } else if (msg.type === 'be:p1' && !isAuthority() && state && state.players[0]) {
         if (!state.players[0].trapped) {
-          remoteTarget = {
-            x: clamp(msg.payload.x, BUNNY_R + 4, ARENA_W - BUNNY_R - 4),
-            y: clamp(msg.payload.y, BUNNY_R + 4, ARENA_H - BUNNY_R - 4),
-            vx: Number(msg.payload.vx) || 0,
-            vy: Number(msg.payload.vy) || 0,
-            ts: performance.now(),
-          };
+          pushRemoteSample(msg.payload.x, msg.payload.y);
         }
-        if (typeof msg.payload.rp1 === 'number') state.players[0].rescueProg = msg.payload.rp1;
-        if (typeof msg.payload.rp2 === 'number' && state.players[1]) state.players[1].rescueProg = msg.payload.rp2;
+        if (typeof msg.payload.rp1 === 'number' && Math.abs(state.players[0].rescueProg - msg.payload.rp1) > 0.28) {
+          state.players[0].rescueProg = msg.payload.rp1;
+        }
+        if (typeof msg.payload.rp2 === 'number' && state.players[1] && Math.abs(state.players[1].rescueProg - msg.payload.rp2) > 0.28) {
+          state.players[1].rescueProg = msg.payload.rp2;
+        }
       } else if (msg.type === 'be:warn' && !isAuthority() && state && !state.ended) {
         if (!state.warnings.some((w) => w.id === msg.payload.id)) {
           state.warnings.push({ ...msg.payload });
@@ -1105,19 +1142,19 @@ export function createBathEscapeGame(container, ctx) {
         const prevCarrots = state.carrotsEaten;
         const prevHazardsById = new Map(state.hazards.map((h) => [h.id, h]));
 
-        // Update host bunny target for 60fps smooth interpolation instead of snapping
+        // Update host bunny sample buffer for smooth entity interpolation instead of snapping
         if (snap.players[0]) {
-          remoteTarget = {
-            x: snap.players[0].x,
-            y: snap.players[0].y,
-            vx: Number(snap.players[0].vx) || 0,
-            vy: Number(snap.players[0].vy) || 0,
-            ts: performance.now(),
-          };
+          pushRemoteSample(snap.players[0].x, snap.players[0].y);
           if (hostLocal && !snap.players[0].trapped) {
             snap.players[0].x = hostLocal.x;
             snap.players[0].y = hostLocal.y;
           }
+          if (hostLocal && snap.players[0].trapped && Math.abs(hostLocal.rescueProg - snap.players[0].rescueProg) < 0.35) {
+            snap.players[0].rescueProg = hostLocal.rescueProg;
+          }
+        }
+        if (myLocal && snap.players[1] && snap.players[1].trapped && Math.abs(myLocal.rescueProg - snap.players[1].rescueProg) < 0.35) {
+          snap.players[1].rescueProg = myLocal.rescueProg;
         }
 
         // Smoothly blend existing hazards toward authoritative snapshot to eliminate micro-stutter
