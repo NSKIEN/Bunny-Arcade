@@ -9,9 +9,9 @@ import { createPikachuNgocGame } from './games/pikachuNgoc.js?v=11';
 import { createFeedCarrotGame } from './games/feedCarrot.js?v=2';
 import { createRescueNgocGame } from './games/rescueNgoc.js?v=2';
 import { createPipePathGame } from './games/pipePath.js?v=2';
-import { createMochiJarGame } from './games/mochiJar.js?v=2';
-import { createBungeeFlyGame } from './games/bungeeFly.js?v=1';
-import { createPetGardenGame } from './games/petGarden.js?v=2';
+import { createMochiJarGame } from './games/mochiJar.js?v=3';
+import { createBungeeFlyGame } from './games/bungeeFly.js?v=2';
+import { createPetGardenGame } from './games/petGarden.js?v=3';
 
 // Full 9-game roadmap catalog (Phase 1 = 3 playable games, Phases 2-3 previewed cleanly)
 const GAME_CATALOG = [
@@ -87,11 +87,11 @@ const GAME_CATALOG = [
   },
   {
     id: 'bungee-fly',
-    title: 'Thỏ Bay Đu Dây',
+    title: 'Thỏ Đu Dây (Pico Park)',
     emoji: '🎀',
     color: 'sky',
-    tags: ['1-2 Người', '1 Chạm', 'Đu dây ruy-băng'],
-    desc: 'Bay qua rừng cà rốt vô tận — chế độ 2 người buộc chung dây ruy-băng, rớt là lôi nhau xuống cùng!',
+    tags: ['1-2 Người', 'Pico Park', 'Vô hạn màn'],
+    desc: 'Vượt địa hình vô hạn (dốc, hố, cầu gỗ, mây bay) — 2 người buộc chung ruy-băng, neo chân cứu nhau hoặc lôi nhau xuống vực!',
     ready: true,
     factory: createBungeeFlyGame,
   },

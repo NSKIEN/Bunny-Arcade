@@ -356,19 +356,36 @@ export function createMochiJarGame(container, ctx) {
           const minDist = ra + rb;
 
           if (dist < minDist && dist > 0.001) {
-            // Merge if same tier and not already max Boss tier!
-            if (a.tier === b.tier && a.tier < MOCHI_TIERS.length - 1) {
+            // Merge if same tier! (Two Max-Tier Bosses touching pop together in a giant Suika celebration!)
+            if (a.tier === b.tier) {
               a.merged = true;
               b.merged = true;
+              const mx = (a.x + b.x) / 2;
+              const my = (a.y + b.y) / 2;
+
+              if (a.tier >= MOCHI_TIERS.length - 1) {
+                // Double Boss Super-Clear: frees up huge jar space & awards +800 pts!
+                const bonus = 800;
+                state.score += bonus;
+                state.merges++;
+                scoreChanged = true;
+                sound.win();
+                addParticles(mx, my, '#f09424', 28, '👑');
+                addParticles(mx, my, '#ff7aa2', 16, '💕');
+                addFloatText(mx, my - 20, `+${bonus} 👑 SIÊU HỢP THỂ!`, '#e07b00');
+                showToast('👑 HAI THỎ TRÙM HỢP THỂ BÙNG NỔ! +800đ & Trống hẳn hũ luôn!! 🎉');
+                break;
+              }
+
               const nextT = a.tier + 1;
               const nextDef = MOCHI_TIERS[nextT];
-              const mx = clamp((a.x + b.x) / 2, JAR_L + nextDef.r, JAR_R - nextDef.r);
-              const my = Math.min(JAR_B - nextDef.r, (a.y + b.y) / 2);
+              const cx = clamp(mx, JAR_L + nextDef.r, JAR_R - nextDef.r);
+              const cy = Math.min(JAR_B - nextDef.r, my);
 
               newBalls.push({
                 id: state.nextId++,
-                x: mx,
-                y: my,
+                x: cx,
+                y: cy,
                 vx: (a.vx + b.vx) * 0.25,
                 vy: -80,
                 tier: nextT,
@@ -382,8 +399,8 @@ export function createMochiJarGame(container, ctx) {
               scoreChanged = true;
 
               sound.match(nextT + 1);
-              addParticles(mx, my, nextDef.stroke, nextDef.boss ? 20 : 10, nextDef.boss ? '👑' : '✨');
-              addFloatText(mx, my - nextDef.r * 0.5, `+${nextDef.pts}`, nextDef.stroke);
+              addParticles(cx, cy, nextDef.stroke, nextDef.boss ? 20 : 10, nextDef.boss ? '👑' : '✨');
+              addFloatText(cx, cy - nextDef.r * 0.5, `+${nextDef.pts}`, nextDef.stroke);
               if (nextDef.boss) {
                 showToast('👑 CHÚC MỪNG! Bạn đã hợp thể ra Thỏ Trùm Ngọc Khổng Lồ!! 🎉');
               }

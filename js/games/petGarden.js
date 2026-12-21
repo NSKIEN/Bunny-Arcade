@@ -3,7 +3,10 @@
 const GAME_DURATION = 60;
 const HOLE_COUNT = 16; // 4x4 grid!
 const TRAP_BATH_SRC = 'assets/sprites/garden/trap_bath.svg';
-const TRAP_GRUMPY_SRC = 'assets/sprites/garden/trap_grumpy.svg';
+const TRAP_GRUMPY_SRCS = [
+  'assets/memes/meme_innocent.jpg',
+  'assets/memes/meme_action.jpg',
+];
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -39,7 +42,7 @@ export function createPetGardenGame(container, ctx) {
       })
     );
     tasks.push(photos.loadImageElement(TRAP_BATH_SRC));
-    tasks.push(photos.loadImageElement(TRAP_GRUMPY_SRC));
+    TRAP_GRUMPY_SRCS.forEach((src) => tasks.push(photos.loadImageElement(src)));
     await Promise.allSettled(tasks);
     preloadDone = true;
   }
@@ -256,10 +259,10 @@ export function createPetGardenGame(container, ctx) {
     else if (r < 0.28) kind = 'bath';
     else if (r < 0.40) kind = 'grumpy';
 
-    // Calm, readable stay duration (2.3s -> 1.45s over 60s)
+    // Slightly brisker stay duration (1.95s -> 1.25s normal, 1.50s -> 1.0s golden)
     const progress = (GAME_DURATION - state.timeLeft) / GAME_DURATION;
-    const baseTtl = kind === 'golden' ? 1.75 : 2.3;
-    const ttl = Math.max(1.1, baseTtl - progress * 0.8);
+    const baseTtl = kind === 'golden' ? 1.50 : 1.95;
+    const ttl = Math.max(0.95, baseTtl - progress * 0.70);
 
     const h = state.holes[idx];
     h.active = true;
@@ -271,7 +274,7 @@ export function createPetGardenGame(container, ctx) {
     const el = holeEls[idx];
     let targetSrc;
     if (kind === 'bath') targetSrc = TRAP_BATH_SRC;
-    else if (kind === 'grumpy') targetSrc = TRAP_GRUMPY_SRC;
+    else if (kind === 'grumpy') targetSrc = TRAP_GRUMPY_SRCS[Math.floor(rng() * TRAP_GRUMPY_SRCS.length)];
     else targetSrc = pickPreloadedNgocSrc();
 
     if (el.img.getAttribute('src') !== targetSrc) {
@@ -447,9 +450,9 @@ export function createPetGardenGame(container, ctx) {
       }
     }
 
-    // Calmer, steady 1-by-1 spawn pace across 16 holes (1.05s -> 0.62s)
+    // Slightly brisker 1-by-1 spawn pace across 16 holes (0.90s -> 0.52s)
     const progress = (GAME_DURATION - state.timeLeft) / GAME_DURATION;
-    const interval = Math.max(0.62, 1.05 - progress * 0.43);
+    const interval = Math.max(0.52, 0.90 - progress * 0.38);
     state.spawnAccum -= dt;
     if (state.spawnAccum <= 0) {
       state.spawnAccum = interval;

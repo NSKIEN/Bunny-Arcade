@@ -631,14 +631,21 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-top: auto;
   padding-top: 4px;
+}
+
+.game-card-foot .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .best-score-label {
   font-size: 0.76rem;
   font-weight: 800;
   color: var(--carrot-dark);
+  min-width: 0;
 }
 
 .hub-footer-card {
