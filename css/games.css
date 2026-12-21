@@ -500,3 +500,141 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+
+/* ===================================================
+   GAME 9: KHU VƯỜN NỰNG THỎ (WHAC-A-BUNNY)
+   =================================================== */
+.garden-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #e7f9e3 0%, #c9efbf 100%);
+  border: 2.5px solid #a8df9f;
+  border-radius: 20px;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.garden-grid {
+  width: min(100%, 460px);
+  aspect-ratio: 1 / 1;
+  max-height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.garden-hole {
+  position: relative;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  overflow: hidden;
+  border-radius: 18px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hole-burrow {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 10%;
+  height: 36%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #5c4338 0%, #80614f 68%, #9d7d67 100%);
+  box-shadow: inset 0 5px 10px rgba(40, 26, 20, 0.55);
+  z-index: 1;
+}
+
+.hole-pop {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  width: 72%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, 95%) scale(0.75);
+  opacity: 0;
+  transition: transform 0.14s cubic-bezier(0.22, 1.3, 0.36, 1), opacity 0.12s ease;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.garden-hole.up .hole-pop {
+  transform: translate(-50%, -6%) scale(1);
+  opacity: 1;
+}
+
+.hole-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3.5px solid #ff7aa2;
+  background: #fff;
+  box-shadow: 0 4px 10px rgba(74, 55, 59, 0.2);
+}
+
+.garden-hole.kind-golden .hole-img {
+  border-color: #f5b31a;
+  box-shadow: 0 0 0 4px rgba(255, 215, 102, 0.65);
+}
+
+.garden-hole.kind-bath .hole-img {
+  border-color: #489ce3;
+  box-shadow: 0 0 0 4px rgba(130, 212, 255, 0.6);
+}
+
+.garden-hole.kind-grumpy .hole-img {
+  border-color: #ff5c6c;
+  box-shadow: 0 0 0 4px rgba(255, 92, 108, 0.55);
+}
+
+.hole-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  font-size: 1.2rem;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+}
+
+.hole-grass {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 0;
+  height: 24%;
+  border-radius: 0 0 18px 18px;
+  background: linear-gradient(180deg, rgba(164, 224, 150, 0) 0%, #9edd91 45%, #89d27c 100%);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.hole-fx {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.hole-fx-pop {
+  font-weight: 900;
+  font-size: 1rem;
+  text-shadow: 0 2px 0 #fff, 0 -2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff;
+  animation: fxRise 0.62s ease forwards;
+}
+
+.hole-fx-pop.fx-em { color: #e25380; }
+.hole-fx-pop.fx-anh { color: #2f82ca; }
+.hole-fx-pop.fx-bad { color: #ff3b5c; }
+
+@keyframes fxRise {
+  0% { transform: translateY(10px) scale(0.8); opacity: 1; }
+  100% { transform: translateY(-28px) scale(1.15); opacity: 0; }
+}
