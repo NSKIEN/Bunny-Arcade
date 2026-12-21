@@ -9,14 +9,14 @@ const DANGER_Y = 128;
 const GRAVITY = 720;
 
 const MOCHI_TIERS = [
-  { name: 'Thỏ Dâu', r: 16, color: '#ffd6e4', stroke: '#ff7aa2', pts: 2, photo: false },
-  { name: 'Thỏ Đào', r: 22, color: '#ffe0c7', stroke: '#ff944d', pts: 6, photo: false },
-  { name: 'Thỏ Bạc Hà', r: 28, color: '#d4f5e5', stroke: '#45b884', pts: 14, photo: false },
-  { name: 'Thỏ Bơ Sữa', r: 35, color: '#fff1b8', stroke: '#e0a526', pts: 28, photo: false },
-  { name: 'Thỏ Oải Hương', r: 43, color: '#e8dcff', stroke: '#936ce0', pts: 52, photo: false },
-  { name: 'Thỏ Mây Xanh', r: 52, color: '#d4eeff', stroke: '#489ce3', pts: 90, photo: true },
-  { name: 'Thỏ Hồng Ngọc', r: 62, color: '#ffc2d7', stroke: '#e25380', pts: 160, photo: true },
-  { name: '👑 Thỏ Trùm Ngọc!', r: 74, color: '#fff3c4', stroke: '#f09424', pts: 320, photo: true, boss: true },
+  { name: 'Thỏ Dâu', r: 17, color: '#ffd6e4', stroke: '#ff7aa2', pts: 2 },
+  { name: 'Thỏ Đào', r: 23, color: '#ffe0c7', stroke: '#ff944d', pts: 6 },
+  { name: 'Thỏ Bạc Hà', r: 29, color: '#d4f5e5', stroke: '#45b884', pts: 14 },
+  { name: 'Thỏ Bơ Sữa', r: 36, color: '#fff1b8', stroke: '#e0a526', pts: 28 },
+  { name: 'Thỏ Oải Hương', r: 44, color: '#e8dcff', stroke: '#936ce0', pts: 52 },
+  { name: 'Thỏ Mây Xanh', r: 53, color: '#d4eeff', stroke: '#489ce3', pts: 90 },
+  { name: 'Thỏ Hồng Ngọc', r: 63, color: '#ffc2d7', stroke: '#e25380', pts: 160 },
+  { name: '👑 Thỏ Trùm Ngọc!', r: 74, color: '#fff3c4', stroke: '#f09424', pts: 320, boss: true },
 ];
 
 export function createMochiJarGame(container, ctx) {
@@ -27,15 +27,24 @@ export function createMochiJarGame(container, ctx) {
   let rafId = null;
   let lastTs = 0;
 
-  const ngocPics = [
-    photos.getRandom('medium'),
-    photos.getRandom('medium'),
-    photos.getRandom('medium'),
-  ];
-  const ngocImgs = [null, null, null];
-  ngocPics.forEach((p, i) => {
-    photos.loadImageElement(p.src).then((im) => { ngocImgs[i] = im; });
-  });
+  // All 8 tiers display distinct real photos of Bé Ngọc, re-randomized every run!
+  let tierPhotoIds = [];
+  const tierImgs = Array(MOCHI_TIERS.length).fill(null);
+
+  function loadTierPhotos(customIds = null) {
+    if (Array.isArray(customIds) && customIds.length === MOCHI_TIERS.length) {
+      tierPhotoIds = [...customIds];
+    } else {
+      const sampled = photos.sampleDistinct(MOCHI_TIERS.length, 'thumb');
+      tierPhotoIds = sampled.map((p) => p.id);
+    }
+    tierPhotoIds.forEach((pid, idx) => {
+      const src = photos.getById(pid, 'thumb');
+      photos.loadImageElement(src).then((im) => { tierImgs[idx] = im; });
+    });
+  }
+  loadTierPhotos();
+  const coverPic = photos.getRandom('medium');
 
   container.innerHTML = `
     <div class="mg-shell">
@@ -55,7 +64,7 @@ export function createMochiJarGame(container, ctx) {
       </div>
 
       <div class="mg-overlay" id="mj-overlay">
-        <img class="mg-overlay-photo" id="mj-ov-photo" src="${ngocPics[0].src}" alt="Bé Ngọc" />
+        <img class="mg-overlay-photo" id="mj-ov-photo" src="${coverPic.src}" alt="Bé Ngọc" />
         <h2 id="mj-ov-title">🍡 Hũ Thỏ Mochi!</h2>
         <p id="mj-ov-desc">
           Thả các bé thỏ Mochi tròn vo vào hũ! Hai bé cùng màu chạm nhau sẽ <strong>hợp thể to hơn</strong> cho tới khi tạo ra <strong>👑 Thỏ Trùm Khổng Lồ</strong> mang mặt bé Ngọc! Đừng để tràn vạch đỏ nhé!
@@ -240,10 +249,13 @@ export function createMochiJarGame(container, ctx) {
 
     if (fromRemote && remoteInit) {
       mode = remoteInit.mode;
+      loadTierPhotos(remoteInit.photoIds);
+    } else {
+      loadTierPhotos(null);
     }
     state = createInitialState();
     if (!fromRemote && isMultiplayer()) {
-      net.sendReliable('mj:start', { mode });
+      net.sendReliable('mj:start', { mode, photoIds: tierPhotoIds });
     }
 
     clearInterval(vsTimerId);
@@ -485,21 +497,21 @@ export function createMochiJarGame(container, ctx) {
     overlay.classList.remove('hidden');
   }
 
-  function drawMochiBall(x, y, tier, alpha = 1) {
+  function drawMochiBall(x, y, tier, alpha = 1, customR = null) {
     const def = MOCHI_TIERS[tier];
-    const r = def.r;
+    const r = customR || def.r;
     g.save();
     g.globalAlpha = alpha;
     g.translate(x, y);
 
-    // Cute tiny bunny ears sticking out on top
+    // Cute bunny ears matching tier pastel border
     [-1, 1].forEach((dir) => {
       g.save();
       g.translate(dir * r * 0.36, -r * 0.78);
       g.rotate(dir * 0.25);
       g.fillStyle = def.color;
       g.strokeStyle = def.stroke;
-      g.lineWidth = Math.max(1.8, r * 0.06);
+      g.lineWidth = Math.max(1.8, r * 0.065);
       g.beginPath();
       g.ellipse(0, -r * 0.2, r * 0.19, r * 0.34, 0, 0, Math.PI * 2);
       g.fill();
@@ -507,56 +519,34 @@ export function createMochiJarGame(container, ctx) {
       g.restore();
     });
 
-    // Main round mochi body
+    // Main round mochi backdrop
     g.fillStyle = def.color;
     g.strokeStyle = def.stroke;
-    g.lineWidth = Math.max(2.2, r * 0.07);
+    g.lineWidth = Math.max(2.6, r * 0.085);
     g.beginPath();
     g.arc(0, 0, r, 0, Math.PI * 2);
     g.fill();
 
-    // Big tiers (5..7) showcase real photos of Bé Ngọc inside the mochi!
-    if (def.photo) {
-      const im = ngocImgs[tier - 5] || ngocImgs[0];
-      if (im) {
-        g.save();
-        g.beginPath();
-        g.arc(0, 0, r - 3, 0, Math.PI * 2);
-        g.clip();
-        g.drawImage(im, -(r - 3), -(r - 3), (r - 3) * 2, (r - 3) * 2);
-        g.restore();
-      }
+    // EVERY tier (0..7) displays a real photo of Bé Ngọc!
+    const im = tierImgs[tier];
+    if (im) {
+      const innerR = Math.max(4, r - Math.max(2.5, r * 0.08));
+      g.save();
+      g.beginPath();
+      g.arc(0, 0, innerR, 0, Math.PI * 2);
+      g.clip();
+      g.drawImage(im, -innerR, -innerR, innerR * 2, innerR * 2);
+      g.restore();
     }
 
+    // Vibrant colored outer ring so tiers are always unmistakably distinguishable
     g.stroke();
 
-    // Cute kawaii face for smaller mochi tiers
-    if (!def.photo) {
-      const eyeY = -r * 0.05;
-      const eyeX = r * 0.28;
-      g.fillStyle = '#4a373b';
-      g.beginPath();
-      g.arc(-eyeX, eyeY, Math.max(1.8, r * 0.09), 0, Math.PI * 2);
-      g.arc(eyeX, eyeY, Math.max(1.8, r * 0.09), 0, Math.PI * 2);
-      g.fill();
-
-      g.fillStyle = 'rgba(255, 122, 162, 0.55)';
-      g.beginPath();
-      g.ellipse(-eyeX * 1.35, eyeY + r * 0.18, r * 0.14, r * 0.08, 0, 0, Math.PI * 2);
-      g.ellipse(eyeX * 1.35, eyeY + r * 0.18, r * 0.14, r * 0.08, 0, 0, Math.PI * 2);
-      g.fill();
-
-      g.strokeStyle = '#4a373b';
-      g.lineWidth = Math.max(1.4, r * 0.05);
-      g.lineCap = 'round';
-      g.beginPath();
-      g.arc(0, eyeY + r * 0.14, r * 0.12, 0.15 * Math.PI, 0.85 * Math.PI);
-      g.stroke();
-    } else if (def.boss) {
+    if (def.boss) {
       g.font = `${Math.round(r * 0.45)}px sans-serif`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('👑', 0, -r * 0.82);
+      g.fillText('👑', 0, -r * 0.84);
     }
 
     g.restore();
@@ -574,6 +564,14 @@ export function createMochiJarGame(container, ctx) {
     g.fillStyle = '#fff6fa';
     g.fillRect(0, 0, ARENA_W, ARENA_H);
 
+    // Crane top rail
+    g.strokeStyle = '#e8c4d4';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(JAR_L, 26);
+    g.lineTo(304, 26);
+    g.stroke();
+
     // Glass Mochi Jar container
     g.fillStyle = 'rgba(255, 255, 255, 0.88)';
     g.fillRect(JAR_L, DANGER_Y - 12, JAR_R - JAR_L, JAR_B - DANGER_Y + 12);
@@ -590,11 +588,11 @@ export function createMochiJarGame(container, ctx) {
     g.stroke();
     g.restore();
 
-    // Aim guide & preview mochi at top
+    // Aim guide, crane grabber, current mochi, and NEXT MOCHI preview box!
     if (state && !state.ended) {
       const curDef = MOCHI_TIERS[state.curTier];
       const cx = clamp(aimX, JAR_L + curDef.r + 2, JAR_R - curDef.r - 2);
-      g.strokeStyle = 'rgba(255, 122, 162, 0.3)';
+      g.strokeStyle = 'rgba(255, 122, 162, 0.32)';
       g.lineWidth = 2;
       g.setLineDash([5, 5]);
       g.beginPath();
@@ -603,7 +601,42 @@ export function createMochiJarGame(container, ctx) {
       g.stroke();
       g.setLineDash([]);
 
+      // Crane stem & grabber claw holding current Mochi
+      g.strokeStyle = '#c88fa6';
+      g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(cx, 26);
+      g.lineTo(cx, 78 - curDef.r - 6);
+      g.stroke();
+      g.fillStyle = '#ff8fb3';
+      g.strokeStyle = '#7c4c5d';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(cx, 26, 6, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+
       drawMochiBall(cx, 78, state.curTier, dropCooldown > 0 ? 0.45 : 1);
+
+      // Visual "TIẾP THEO" preview card in top-right corner showing the next unit about to be picked up!
+      g.save();
+      g.fillStyle = '#ffffff';
+      g.strokeStyle = '#f1c7d8';
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.roundRect(310, 8, 82, 92, 14);
+      g.fill();
+      g.stroke();
+
+      g.fillStyle = '#a3647c';
+      g.font = '900 10px Nunito, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('TIẾP THEO', 351, 22);
+
+      const nextPreviewR = Math.min(24, MOCHI_TIERS[state.nextTier].r * 0.78);
+      drawMochiBall(351, 63, state.nextTier, 1, nextPreviewR);
+      g.restore();
 
       // Draw all mochi balls inside jar
       for (const b of state.balls) {

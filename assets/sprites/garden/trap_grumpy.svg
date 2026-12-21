@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!-- Unmistakable Bright Red Grumpy Bunny Trap for Pet Garden -->
+  <circle cx="60" cy="60" r="56" fill="#ffd6dc" stroke="#e52b4a" stroke-width="6"/>
+  <!-- Angry steam puffs -->
+  <path d="M24 34 L34 26 L30 38 L40 34" fill="none" stroke="#e52b4a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M96 34 L86 26 L90 38 L80 34" fill="none" stroke="#e52b4a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Flattened angry ears -->
+  <ellipse cx="38" cy="40" rx="18" ry="8" transform="rotate(-24 38 40)" fill="#fff2f4" stroke="#6b1d2b" stroke-width="3"/>
+  <ellipse cx="82" cy="40" rx="18" ry="8" transform="rotate(24 82 40)" fill="#fff2f4" stroke="#6b1d2b" stroke-width="3"/>
+  <!-- Red-flushed furious bunny head -->
+  <circle cx="60" cy="68" r="32" fill="#ff9bab" stroke="#6b1d2b" stroke-width="3.6"/>
+  <!-- Thick angry V eyebrows -->
+  <path d="M38 56 L55 64" stroke="#6b1d2b" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M82 56 L65 64" stroke="#6b1d2b" stroke-width="5.5" stroke-linecap="round"/>
+  <!-- Fierce eyes -->
+  <circle cx="48" cy="68" r="4.2" fill="#4a101b"/>
+  <circle cx="72" cy="68" r="4.2" fill="#4a101b"/>
+  <!-- Big puffing grumpy mouth -->
+  <path d="M46 84 Q60 75 74 84" fill="none" stroke="#6b1d2b" stroke-width="4" stroke-linecap="round"/>
+  <!-- Comic anger vein symbol on forehead -->
+  <path d="M56 45 L60 49 L64 45 M56 53 L60 49 L64 53" fill="none" stroke="#d91636" stroke-width="3" stroke-linecap="round"/>
+</svg>

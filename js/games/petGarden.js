@@ -1,6 +1,9 @@
-// Game 9: 🕳️ Khu Vườn Nựng Thỏ (Whac-a-Mole / Pet-a-Bunny Reflex — 1P / 2P Co-op / 2P Versus)
+// Game 9: 🕳️ Khu Vườn Nựng Thỏ (4×4 Calm Reflex Garden — Preloaded Zero-Flicker Photos + Clear Trap Art!)
 
 const GAME_DURATION = 60;
+const HOLE_COUNT = 16; // 4x4 grid!
+const TRAP_BATH_SRC = 'assets/sprites/garden/trap_bath.svg';
+const TRAP_GRUMPY_SRC = 'assets/sprites/garden/trap_grumpy.svg';
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -23,8 +26,24 @@ export function createPetGardenGame(container, ctx) {
   let timerId = null;
 
   const coverMeta = photos.getRandom('medium');
-  const sprNgoc = new Image();
-  sprNgoc.src = 'assets/sprites/rescue/ngoc_chibi.svg';
+
+  // Preload & decode a dedicated pool of Ngọc photos + trap SVGs so pop-ups NEVER flicker or show 2 images!
+  const readyNgocSrcs = [];
+  let preloadDone = false;
+
+  async function preloadGardenAssets() {
+    const sampled = photos.sampleDistinct(16, 'thumb');
+    const tasks = sampled.map((p) =>
+      photos.loadImageElement(p.src).then(() => {
+        if (!readyNgocSrcs.includes(p.src)) readyNgocSrcs.push(p.src);
+      })
+    );
+    tasks.push(photos.loadImageElement(TRAP_BATH_SRC));
+    tasks.push(photos.loadImageElement(TRAP_GRUMPY_SRC));
+    await Promise.allSettled(tasks);
+    preloadDone = true;
+  }
+  const preloadPromise = preloadGardenAssets();
 
   container.innerHTML = `
     <div class="mg-shell">
@@ -36,18 +55,18 @@ export function createPetGardenGame(container, ctx) {
       </div>
 
       <div class="garden-stage" id="pg-stage">
-        <div class="garden-grid" id="pg-grid"></div>
+        <div class="garden-grid grid-4x4" id="pg-grid"></div>
       </div>
 
       <div class="arena-hint">
-        👆 Chạm nhanh để nựng bé Ngọc 🐰 & Ngọc Vàng 👑 — Tránh bấm nhầm Bồn Tắm 🛁 và Thỏ Quạu 😤!
+        🩷 Khung Hồng: Nựng (+10) • 💛 Khung Vàng: Ngọc Vàng (+35) • 🔵 Bồn Tắm / 🔴 Thỏ Quạu: NÉ!
       </div>
 
       <div class="mg-overlay" id="pg-overlay">
         <img class="mg-overlay-photo" id="pg-ov-photo" src="${coverMeta.src}" alt="Bé Ngọc" />
         <h2 id="pg-ov-title">🕳️ Khu Vườn Nựng Thỏ!</h2>
         <p id="pg-ov-desc">
-          Nựng thật nhanh các <strong>bé Ngọc</strong> thò đầu lên từ hang cỏ trong <strong>60 giây</strong>! Săn <strong>👑 Ngọc Vàng</strong> (+35đ) và tuyệt đối né <strong>🛁 Bẫy Bồn Tắm</strong> hay <strong>😤 Thỏ Đang Quạu</strong> nhé!
+          Khu vườn <strong>4×4 (16 hang cỏ)</strong> trong <strong>60 giây</strong>! Chạm nựng <strong>bé Ngọc khung Hồng</strong> (+10đ) & <strong>khung Vàng phát sáng</strong> (+35đ), tuyệt đối né <strong>Bồn Tắm Xanh</strong> và <strong>Thỏ Quạu Đỏ</strong> nhé!
         </p>
         <div class="result-stats hidden" id="pg-ov-stats"></div>
         <div class="mode-pills" id="pg-mode-pills"></div>
@@ -98,7 +117,7 @@ export function createPetGardenGame(container, ctx) {
     if (!conn && mode !== 'solo') mode = 'solo';
 
     const opts = [
-      { id: 'solo', label: '🐰 1 Người', sub: '60s phản xạ • Phá kỷ lục', enabled: true },
+      { id: 'solo', label: '🐰 1 Người', sub: '60s • 16 hang cỏ nhịp vừa phải', enabled: true },
       { id: 'coop', label: '💕 2P Nựng Chung', sub: 'Cùng nựng chung khu vườn!', enabled: conn },
       { id: 'versus', label: '🏆 2P Đua Phản Xạ', sub: 'Ai nựng được nhiều Ngọc hơn thắng!', enabled: conn },
     ];
@@ -127,15 +146,15 @@ export function createPetGardenGame(container, ctx) {
   function buildGardenDOM() {
     gridEl.innerHTML = '';
     holeEls = [];
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < HOLE_COUNT; i++) {
       const cell = document.createElement('button');
       cell.className = 'garden-hole';
       cell.type = 'button';
       cell.innerHTML = `
         <div class="hole-burrow"></div>
         <div class="hole-pop">
+          <span class="hole-crown">👑</span>
           <img class="hole-img" alt="Bé Ngọc" />
-          <span class="hole-badge"></span>
         </div>
         <div class="hole-grass"></div>
         <div class="hole-fx"></div>
@@ -149,7 +168,6 @@ export function createPetGardenGame(container, ctx) {
         cell,
         pop: cell.querySelector('.hole-pop'),
         img: cell.querySelector('.hole-img'),
-        badge: cell.querySelector('.hole-badge'),
         fx: cell.querySelector('.hole-fx'),
       });
     }
@@ -168,13 +186,14 @@ export function createPetGardenGame(container, ctx) {
       trapsHit: 0,
       combo: 0,
       maxCombo: 0,
-      spawnAccum: 0.4,
+      spawnAccum: 0.55,
       nextSpawnId: 1,
-      holes: Array.from({ length: 9 }, () => ({
+      holes: Array.from({ length: HOLE_COUNT }, () => ({
         active: false,
         spawnId: 0,
         kind: 'ngoc', // 'ngoc' | 'golden' | 'bath' | 'grumpy'
         ttl: 0,
+        cooldown: 0, // Rest time after hiding so image never swaps mid-transition!
         whacked: false,
       })),
       ended: false,
@@ -215,9 +234,19 @@ export function createPetGardenGame(container, ctx) {
     setTimeout(() => span.remove(), 650);
   }
 
+  function pickPreloadedNgocSrc() {
+    if (readyNgocSrcs.length > 0) {
+      return readyNgocSrcs[Math.floor(rng() * readyNgocSrcs.length)];
+    }
+    return photos.getRandom('thumb').src;
+  }
+
   function spawnInFreeHole() {
+    // Only pick holes that are hidden AND finished their pop-down transition (cooldown <= 0)
     const free = [];
-    state.holes.forEach((h, i) => { if (!h.active) free.push(i); });
+    state.holes.forEach((h, i) => {
+      if (!h.active && h.cooldown <= 0) free.push(i);
+    });
     if (free.length === 0) return;
 
     const idx = free[Math.floor(rng() * free.length)];
@@ -227,10 +256,10 @@ export function createPetGardenGame(container, ctx) {
     else if (r < 0.28) kind = 'bath';
     else if (r < 0.40) kind = 'grumpy';
 
-    // Escalate speed gently as clock counts down
+    // Calm, readable stay duration (2.3s -> 1.45s over 60s)
     const progress = (GAME_DURATION - state.timeLeft) / GAME_DURATION;
-    const baseTtl = kind === 'golden' ? 1.15 : 1.55;
-    const ttl = Math.max(0.75, baseTtl - progress * 0.45);
+    const baseTtl = kind === 'golden' ? 1.75 : 2.3;
+    const ttl = Math.max(1.1, baseTtl - progress * 0.8);
 
     const h = state.holes[idx];
     h.active = true;
@@ -240,18 +269,13 @@ export function createPetGardenGame(container, ctx) {
     h.whacked = false;
 
     const el = holeEls[idx];
-    if (kind === 'bath') {
-      el.img.src = 'assets/sprites/rescue/ngoc_chibi.svg';
-      el.badge.textContent = '🛁🫧';
-    } else if (kind === 'grumpy') {
-      el.img.src = 'assets/sprites/ngoc/caught.svg';
-      el.badge.textContent = '😤';
-    } else if (kind === 'golden') {
-      el.img.src = photos.getRandom('thumb').src;
-      el.badge.textContent = '👑🥕';
-    } else {
-      el.img.src = photos.getRandom('thumb').src;
-      el.badge.textContent = '🐰';
+    let targetSrc;
+    if (kind === 'bath') targetSrc = TRAP_BATH_SRC;
+    else if (kind === 'grumpy') targetSrc = TRAP_GRUMPY_SRC;
+    else targetSrc = pickPreloadedNgocSrc();
+
+    if (el.img.getAttribute('src') !== targetSrc) {
+      el.img.src = targetSrc;
     }
 
     renderHole(idx);
@@ -266,6 +290,7 @@ export function createPetGardenGame(container, ctx) {
     h.whacked = true;
     h.active = false;
     h.ttl = 0;
+    h.cooldown = 0.35; // Guarantee pop-down animation finishes before reusing hole!
     renderHole(idx);
 
     const colorCls = owner === 'anh' ? 'fx-anh' : 'fx-em';
@@ -278,7 +303,7 @@ export function createPetGardenGame(container, ctx) {
       else state.anhScore = Math.max(0, state.anhScore + pen);
       state.totalScore = Math.max(0, state.totalScore + pen);
       sound.splash();
-      showHoleFx(idx, h.kind === 'bath' ? '🫧 -20' : '😤 -15', 'fx-bad');
+      showHoleFx(idx, h.kind === 'bath' ? '🛁 -20' : '😤 -15', 'fx-bad');
     } else {
       state.pets++;
       state.combo++;
@@ -299,7 +324,14 @@ export function createPetGardenGame(container, ctx) {
     updateHud();
   }
 
-  function startGame(fromRemote = false, remoteInit = null) {
+  async function startGame(fromRemote = false, remoteInit = null) {
+    if (!preloadDone) {
+      btnStart.disabled = true;
+      btnStart.textContent = '⏳ Đang tải ảnh Ngọc...';
+      await Promise.race([preloadPromise, new Promise((r) => setTimeout(r, 1500))]);
+      btnStart.disabled = false;
+    }
+
     sound.boing();
     ovStats.classList.add('hidden');
     overlay.classList.add('hidden');
@@ -313,7 +345,7 @@ export function createPetGardenGame(container, ctx) {
     }
 
     state = createInitialState(seed);
-    for (let i = 0; i < 9; i++) renderHole(i);
+    for (let i = 0; i < HOLE_COUNT; i++) renderHole(i);
 
     if (!fromRemote && isMultiplayer()) {
       net.sendReliable('pg:start', { mode, seed });
@@ -343,7 +375,7 @@ export function createPetGardenGame(container, ctx) {
     clearInterval(timerId);
     cancelAnimationFrame(rafId);
 
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < HOLE_COUNT; i++) {
       state.holes[i].active = false;
       renderHole(i);
     }
@@ -351,7 +383,7 @@ export function createPetGardenGame(container, ctx) {
     sound.win();
     if (mode !== 'versus') {
       saveBest(state.totalScore, `${state.totalScore}đ (${state.pets} lượt)`);
-      if (state.totalScore >= 200 && isAuthority()) {
+      if (state.totalScore >= 180 && isAuthority()) {
         awardSessionPoint(mode === 'coop' ? 'both' : 'p1');
       }
     }
@@ -382,9 +414,9 @@ export function createPetGardenGame(container, ctx) {
       `;
     } else {
       ovTitle.textContent = '🎉 Kết Thúc Giờ Nựng Thỏ!';
-      ovDesc.textContent = state.totalScore >= 300
-        ? 'Phản xạ siêu thần tốc! Cả khu vườn bé Ngọc cười tít mắt luôn ✨'
-        : 'Chơi thêm ván nữa săn thật nhiều 👑 Ngọc Vàng nhé 🐰';
+      ovDesc.textContent = state.totalScore >= 250
+        ? 'Phản xạ siêu chuẩn xác! Cả khu vườn bé Ngọc cười tít mắt luôn ✨'
+        : 'Chơi thêm ván nữa săn thật nhiều 👑 Ngọc khung Vàng nhé 🐰';
       ovStats.innerHTML = `
         <div class="stat-box"><span>Tổng điểm</span><strong>${state.totalScore}</strong></div>
         <div class="stat-box"><span>Đã nựng</span><strong>${state.pets} bé</strong></div>
@@ -401,26 +433,27 @@ export function createPetGardenGame(container, ctx) {
     const dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
 
-    // Update active hole lifetimes
-    for (let i = 0; i < 9; i++) {
+    // Update active hole lifetimes & hide cooldowns
+    for (let i = 0; i < HOLE_COUNT; i++) {
       const h = state.holes[i];
+      if (h.cooldown > 0) h.cooldown = Math.max(0, h.cooldown - dt);
       if (h.active) {
         h.ttl -= dt;
         if (h.ttl <= 0) {
           h.active = false;
+          h.cooldown = 0.35;
           renderHole(i);
         }
       }
     }
 
-    // Spawn new bunnies at escalating rhythm
+    // Calmer, steady 1-by-1 spawn pace across 16 holes (1.05s -> 0.62s)
     const progress = (GAME_DURATION - state.timeLeft) / GAME_DURATION;
-    const interval = Math.max(0.32, 0.72 - progress * 0.34);
+    const interval = Math.max(0.62, 1.05 - progress * 0.43);
     state.spawnAccum -= dt;
     if (state.spawnAccum <= 0) {
       state.spawnAccum = interval;
       spawnInFreeHole();
-      if (progress > 0.45 && rng() < 0.32) spawnInFreeHole();
     }
 
     rafId = requestAnimationFrame(loop);

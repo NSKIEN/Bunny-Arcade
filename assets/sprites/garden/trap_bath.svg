@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!-- Unmistakable Blue Soap Bathtub Trap for Pet Garden (NO bunny face!) -->
+  <circle cx="60" cy="60" r="56" fill="#d8f0ff" stroke="#2d89d8" stroke-width="6"/>
+  <!-- Shower head spraying water from top-right -->
+  <path d="M88 22 C88 30 82 34 76 34" fill="none" stroke="#489ce3" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="73" cy="36" rx="10" ry="6" transform="rotate(-25 73 36)" fill="#6ec0ff" stroke="#2466a3" stroke-width="2.5"/>
+  <!-- Water spray drops -->
+  <path d="M66 44 L62 52 M72 45 L70 53 M78 44 L78 52" stroke="#2d89d8" stroke-width="3" stroke-linecap="round"/>
+  <!-- Big foamy soap bubbles -->
+  <circle cx="38" cy="60" r="13" fill="#ffffff" stroke="#58b0f5" stroke-width="2.6"/>
+  <circle cx="56" cy="56" r="15" fill="#ffffff" stroke="#58b0f5" stroke-width="2.6"/>
+  <circle cx="76" cy="59" r="13" fill="#ffffff" stroke="#58b0f5" stroke-width="2.6"/>
+  <circle cx="48" cy="46" r="7" fill="#eef9ff" stroke="#58b0f5" stroke-width="2"/>
+  <circle cx="86" cy="48" r="6" fill="#eef9ff" stroke="#58b0f5" stroke-width="2"/>
+  <!-- Classic blue bathtub body -->
+  <path d="M22 66 H98 L90 92 C88 98 82 100 74 100 H46 C38 100 32 98 30 92 Z" fill="#489ce3" stroke="#1f5c94" stroke-width="3.4" stroke-linejoin="round"/>
+  <rect x="18" y="61" width="84" height="9" rx="4.5" fill="#7ec8ff" stroke="#1f5c94" stroke-width="3"/>
+  <!-- Cute tub feet -->
+  <path d="M36 100 L33 107 M84 100 L87 107" stroke="#1f5c94" stroke-width="4.5" stroke-linecap="round"/>
+</svg>
