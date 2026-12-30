@@ -1,6 +1,7 @@
-# Original uncompressed photos (kept locally so GitHub Pages stays lightweight)
+# Original uncompressed photos & videos (kept locally so GitHub Pages stays lightweight)
 raw-photos/
 raw-dai-photos/
+raw-videos/
 
 # OS / Editor
 .DS_Store

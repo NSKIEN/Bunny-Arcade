@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=7" />
+  <link rel="stylesheet" href="css/style.css?v=8" />
   <link rel="stylesheet" href="css/games.css?v=12" />
   <!-- MQTT over WSS for reliable 2-device play across any Wi-Fi / 4G / 5G NAT -->
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
@@ -62,7 +62,8 @@
               Chào chị Đài! Hôm nay chơi gì với Ngọc nào? 🥕
             </div>
             <div class="mascot-meta">
-              <span class="meta-chip" id="photo-count-chip">📸 Đang tải ảnh Ngọc...</span>
+              <button type="button" class="meta-chip meta-chip-btn" id="photo-count-chip" title="Mở album ảnh bé Ngọc">📸 Đang tải ảnh Ngọc...</button>
+              <button type="button" class="meta-chip meta-chip-btn video-chip" id="video-count-chip" title="Mở video bé Ngọc">🎬 Đang tải clip Ngọc...</button>
               <span class="meta-chip" id="pet-count-chip">🤍 Đã nựng: 0</span>
             </div>
           </div>
@@ -100,10 +101,13 @@
           <!-- Populated dynamically by main.js -->
         </div>
 
-        <!-- Photo Album Peek Button -->
-        <div class="hub-footer-card">
-          <button id="btn-open-album" class="btn btn-cream btn-full">
-            📷 Xem ngẫu nhiên album ảnh bé Ngọc
+        <!-- Photo & Video Album Buttons -->
+        <div class="hub-footer-card hub-footer-grid">
+          <button id="btn-open-album" class="btn btn-cream">
+            📷 Album ảnh bé Ngọc
+          </button>
+          <button id="btn-open-video" class="btn btn-pink">
+            🎬 Video bé Ngọc
           </button>
         </div>
       </section>
@@ -238,8 +242,36 @@
         </div>
       </div>
     </div>
+
+    <!-- Random Ngọc Video Modal -->
+    <div id="modal-video" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card video-modal">
+        <div class="modal-header">
+          <h3>🎬 Video Bé Thỏ Ngọc</h3>
+          <button class="icon-btn modal-close" data-close="modal-video">✕</button>
+        </div>
+        <div class="modal-body video-body">
+          <div class="video-polaroid">
+            <div class="video-stage">
+              <video id="video-player" playsinline webkit-playsinline controls preload="metadata"></video>
+            </div>
+            <div class="video-meta-row">
+              <span class="video-counter" id="video-counter">Clip #1 • 0:00</span>
+              <button type="button" id="btn-video-autonext" class="video-toggle-pill active" title="Tự chuyển sang clip ngẫu nhiên kế tiếp khi xem xong">
+                ⏭️ Tự chuyển: Bật
+              </button>
+            </div>
+            <div class="album-caption" id="video-caption">Khoảnh khắc siêu cưng của bé Ngọc 🎬</div>
+          </div>
+          <div class="album-controls">
+            <button id="btn-video-next" class="btn btn-pink">🎲 Xem clip khác</button>
+            <button id="btn-video-send" class="btn btn-mint">📺 Rủ người ấy xem</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <script type="module" src="js/main.js?v=20"></script>
+  <script type="module" src="js/main.js?v=21"></script>
 </body>
 </html>

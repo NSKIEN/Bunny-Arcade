@@ -412,6 +412,27 @@ button {
   color: var(--ink-soft);
 }
 
+.meta-chip-btn {
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.meta-chip-btn:hover {
+  background: #fff3f8;
+  border-color: var(--pink);
+  color: var(--pink-dark);
+}
+
+.meta-chip-btn:active {
+  transform: scale(0.95);
+}
+
+.meta-chip-btn.video-chip {
+  background: #fff0f6;
+  border-color: #f7b8cd;
+  color: var(--pink-dark);
+}
+
 /* Connect Banner */
 .connect-banner {
   display: flex;
@@ -650,6 +671,17 @@ button {
 
 .hub-footer-card {
   margin-top: 4px;
+}
+
+.hub-footer-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.hub-footer-grid .btn {
+  width: 100%;
+  padding: 12px 14px;
 }
 
 /* Game View */
@@ -1161,9 +1193,92 @@ button {
   flex: 1;
 }
 
+/* Video Modal */
+.video-modal {
+  width: min(460px, 100%);
+}
+
+.video-body {
+  align-items: center;
+}
+
+.video-polaroid {
+  background: #fff;
+  padding: 10px 10px 14px;
+  border-radius: 20px;
+  border: 2px solid #f4dce5;
+  box-shadow: 0 8px 20px rgba(138, 86, 102, 0.14);
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.video-stage {
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #24191d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  max-height: 55dvh;
+}
+
+.video-stage video {
+  width: 100%;
+  max-height: 55dvh;
+  object-fit: contain;
+  display: block;
+  background: #24191d;
+}
+
+.video-meta-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.video-counter {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  background: #fff4f8;
+  border: 1.5px solid #f4d6e0;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.video-toggle-pill {
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f5ebee;
+  color: var(--ink-soft);
+  border: 1.5px solid #e4d2d8;
+  transition: all 0.14s ease;
+}
+
+.video-toggle-pill.active {
+  background: var(--mint-soft);
+  color: #1f6b50;
+  border-color: var(--mint);
+}
+
+.video-toggle-pill:active {
+  transform: scale(0.95);
+}
+
 @media (max-width: 480px) {
   .brand-title { font-size: 0.88rem; }
   .mascot-card { padding: 14px 12px; gap: 12px; }
   .mascot-photo-wrap, .mascot-photo { width: 82px; height: 82px; }
   .game-grid { grid-template-columns: 1fr; }
+  .hub-footer-grid { grid-template-columns: 1fr; }
 }

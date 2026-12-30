@@ -1,4 +1,5 @@
 import { photos } from './photos.js?v=4';
+import { videos } from './videos.js?v=1';
 import { sound } from './sound.js';
 import { net } from './network.js?v=8';
 import { emotes } from './emotes.js?v=8';
@@ -143,6 +144,17 @@ const ALBUM_CAPTIONS = [
   'Mặt này mà đòi đi tắm là Ngọc chạy mất dép 🫧',
 ];
 
+const VIDEO_CAPTIONS = [
+  'Bé Ngọc lên sóng bản Full HD không che 🎬',
+  'Tấu hài chuyên nghiệp nhà chị Đài 🐰✨',
+  'Chuyển động mượt như cục bông di động 🤍',
+  'Coi bé Ngọc quậy banh nóc kìa! ⚡',
+  'Đáng yêu hết phần thiên hạ rồi Ngọc ơi 💕',
+  'Camera vừa bật là Ngọc diễn sâu liền 🎥',
+  'Ngọc phiên bản siêu quậy nhưng vẫn ngoan 🥕',
+  'Coi clip này là nạp 100% năng lượng liền 🔋✨',
+];
+
 class AppController {
   constructor() {
     this.activeGame = null;
@@ -150,11 +162,14 @@ class AppController {
     this.petCount = Number(localStorage.getItem('ngoc_pet_count') || 0);
     this.sessionScores = { p1: 0, p2: 0 };
     this.currentAlbumPhoto = null;
+    this.currentVideo = null;
+    this.videoAutoNext = true;
+    this.pendingSharedVideo = null;
     this.lanHost = null;
   }
 
   async init() {
-    await Promise.all([photos.init(), this.detectLanHost()]);
+    await Promise.all([photos.init(), videos.init(), this.detectLanHost()]);
     emotes.init();
 
     this.bindUI();
@@ -275,11 +290,13 @@ class AppController {
     });
 
     // Random Photo Album Modal
-    document.getElementById('btn-open-album').addEventListener('click', () => {
+    const openAlbumModal = () => {
       sound.pop();
       this.showNextAlbumPhoto();
       this.openModal('modal-album');
-    });
+    };
+    document.getElementById('btn-open-album').addEventListener('click', openAlbumModal);
+    document.getElementById('photo-count-chip').addEventListener('click', openAlbumModal);
 
     document.getElementById('btn-album-next').addEventListener('click', () => {
       sound.boing();
@@ -292,6 +309,52 @@ class AppController {
       emotes.sendCustom(this.currentAlbumPhoto.id, this.currentAlbumPhoto.src, cap);
       this.closeModal('modal-album');
     });
+
+    // Random Video Modal
+    const openVideoAction = () => {
+      sound.pop();
+      this.openVideoModal();
+    };
+    document.getElementById('btn-open-video').addEventListener('click', openVideoAction);
+    document.getElementById('video-count-chip').addEventListener('click', openVideoAction);
+
+    document.getElementById('btn-video-next').addEventListener('click', () => {
+      sound.boing();
+      this.showNextVideo();
+    });
+
+    const autoNextBtn = document.getElementById('btn-video-autonext');
+    autoNextBtn.addEventListener('click', () => {
+      sound.pop();
+      this.videoAutoNext = !this.videoAutoNext;
+      autoNextBtn.classList.toggle('active', this.videoAutoNext);
+      autoNextBtn.textContent = this.videoAutoNext ? '⏭️ Tự chuyển: Bật' : '⏹️ Tự chuyển: Tắt';
+    });
+
+    document.getElementById('btn-video-send').addEventListener('click', () => {
+      if (!this.currentVideo) return;
+      if (!net.isConnected()) {
+        sound.pop();
+        this.showToast('Kết nối 2 máy ở Sảnh để rủ người ấy cùng xem clip này nhé! 👯');
+        return;
+      }
+      const cap = document.getElementById('video-caption').textContent;
+      net.send('video:share', {
+        videoId: this.currentVideo.id,
+        caption: cap,
+        sender: net.playerName,
+      });
+      sound.emote();
+      this.showToast(`Đã rủ ${net.getPeerBadge()} cùng xem clip bé Ngọc! 🎬💕`);
+    });
+
+    const videoPlayer = document.getElementById('video-player');
+    videoPlayer.addEventListener('ended', () => {
+      const modal = document.getElementById('modal-video');
+      if (this.videoAutoNext && modal && !modal.classList.contains('hidden')) {
+        this.showNextVideo();
+      }
+    });
   }
 
   setupMascot() {
@@ -299,6 +362,7 @@ class AppController {
     const speechEl = document.getElementById('mascot-speech');
     const petChip = document.getElementById('pet-count-chip');
     const countChip = document.getElementById('photo-count-chip');
+    const videoChip = document.getElementById('video-count-chip');
     const petBtn = document.getElementById('mascot-pet-btn');
 
     let currentMascotId = null;
@@ -306,6 +370,11 @@ class AppController {
     currentMascotId = first.id;
     imgEl.src = first.src;
     countChip.textContent = `📸 ${photos.count()} ảnh bé Ngọc`;
+    if (videoChip) {
+      videoChip.textContent = videos.count() > 0
+        ? `🎬 ${videos.count()} clip bé Ngọc`
+        : '🎬 Video bé Ngọc';
+    }
     petChip.textContent = `🤍 Đã nựng: ${this.petCount}`;
 
     const petMascot = (e) => {
@@ -392,6 +461,9 @@ class AppController {
     const meta = GAME_CATALOG.find((g) => g.id === gameId && g.ready);
     if (!meta) return;
 
+    this.closeModal('modal-video');
+    this.closeModal('modal-album');
+
     if (this.activeGame) {
       this.activeGame.destroy();
       this.activeGame = null;
@@ -445,6 +517,15 @@ class AppController {
 
     if (broadcast && net.isConnected()) {
       net.send('hub:leave_game', {});
+    }
+
+    if (this.pendingSharedVideo) {
+      const pending = this.pendingSharedVideo;
+      this.pendingSharedVideo = null;
+      const clip = videos.getById(pending.videoId);
+      if (clip) {
+        setTimeout(() => this.openVideoModal(clip, pending.caption), 220);
+      }
     }
   }
 
@@ -544,6 +625,22 @@ class AppController {
       } else if (msg.type === 'hub:scores') {
         this.sessionScores = msg.payload || this.sessionScores;
         this.updateSessionBar();
+      } else if (msg.type === 'video:share') {
+        const { videoId, caption, sender } = msg.payload || {};
+        const clip = videos.getById(videoId) || videos.getNextRandom();
+        if (!clip) return;
+        const senderLabel = sender || 'Người ấy';
+        const sharedCaption = `${senderLabel} rủ xem: ${caption || 'Clip bé Ngọc nè! 🎬'}`;
+        if (!this.activeGame) {
+          this.closeModal('modal-album');
+          sound.emote();
+          this.openVideoModal(clip, sharedCaption);
+          this.showToast(`🎬 ${senderLabel} rủ bạn cùng xem clip bé Ngọc!`);
+        } else {
+          this.pendingSharedVideo = { videoId: clip.id, caption: sharedCaption, sender: senderLabel };
+          sound.emote();
+          this.showToast(`🎬 ${senderLabel} vừa rủ xem 1 clip bé Ngọc! Về Sảnh là mở liền nha 💕`);
+        }
       } else if (msg.type === 'sys:peer_left') {
         this.showToast('Người ấy đã rời phòng. Bạn vẫn có thể chơi tiếp 1 mình nhé!');
       } else if (this.activeGame && typeof this.activeGame.onNetMessage === 'function') {
@@ -636,6 +733,65 @@ class AppController {
       ALBUM_CAPTIONS[Math.floor(Math.random() * ALBUM_CAPTIONS.length)];
   }
 
+  openVideoModal(specificClip = null, customCaption = null) {
+    if (videos.count() === 0) {
+      this.showToast('Chưa có clip bé Ngọc nào! Hãy chạy update-videos.bat trước nhé 🎬');
+      return;
+    }
+    const clip = specificClip || videos.getNextRandom(this.currentVideo?.id);
+    if (!clip) return;
+    this.openModal('modal-video');
+    this.loadVideoClip(clip, customCaption);
+  }
+
+  showNextVideo() {
+    if (videos.count() === 0) return;
+    const clip = videos.getNextRandom(this.currentVideo?.id);
+    if (!clip) return;
+    this.loadVideoClip(clip, null);
+  }
+
+  loadVideoClip(clip, customCaption = null) {
+    this.currentVideo = clip;
+    const videoEl = document.getElementById('video-player');
+    const counterEl = document.getElementById('video-counter');
+    const captionEl = document.getElementById('video-caption');
+
+    const idx = videos.getIndex(clip.id);
+    const durText = videos.formatDuration(clip.duration);
+    counterEl.textContent = `Clip #${idx >= 0 ? idx + 1 : 1}/${videos.count()} • ${durText}`;
+    captionEl.textContent = customCaption || VIDEO_CAPTIONS[Math.floor(Math.random() * VIDEO_CAPTIONS.length)];
+
+    videoEl.pause();
+    videoEl.muted = false;
+    if (clip.poster) {
+      videoEl.poster = clip.poster;
+    } else {
+      videoEl.removeAttribute('poster');
+    }
+    videoEl.src = clip.src;
+    videoEl.load();
+
+    const playPromise = videoEl.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Fallback for strict autoplay policies (e.g. opened via remote MQTT invite)
+        videoEl.muted = true;
+        videoEl.play().catch(() => {});
+        this.showToast('Video đang tạm tắt tiếng tự động — bấm loa trên khung để bật tiếng nha 🔊');
+      });
+    }
+  }
+
+  stopVideoModal() {
+    const videoEl = document.getElementById('video-player');
+    if (!videoEl) return;
+    videoEl.pause();
+    videoEl.removeAttribute('src');
+    videoEl.removeAttribute('poster');
+    videoEl.load();
+  }
+
   updateSoundIcon() {
     document.getElementById('btn-sound').textContent = sound.muted ? '🔇' : '🔊';
   }
@@ -645,6 +801,9 @@ class AppController {
   }
 
   closeModal(id) {
+    if (id === 'modal-video') {
+      this.stopVideoModal();
+    }
     document.getElementById(id)?.classList.add('hidden');
   }
 
